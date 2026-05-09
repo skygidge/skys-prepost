@@ -29,7 +29,7 @@ function BugModal({ onClose }) {
       await submitBugReport({ description: desc.trim(), device })
       setSent(true)
       const body = `${desc.trim()}\n\n---\nDevice: ${device.ua}\nScreen: ${device.screen}\nVersion: ${device.version}`
-      window.open(`mailto:sgidge@gmail.com?subject=${encodeURIComponent('PrePost Bug Report')}&body=${encodeURIComponent(body)}`)
+      window.location.href = `mailto:sgidge@gmail.com?subject=${encodeURIComponent('PrePost Bug Report')}&body=${encodeURIComponent(body)}`
       setTimeout(onClose, 1500)
     } catch {
       setSending(false)

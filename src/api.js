@@ -113,6 +113,7 @@ export function analyzeSSE(payload, onProgress) {
 export function analyzeUpload(file, campaignId, onProgress) {
   let settled = false
   let es = null
+  let innerReject = null
   const controller = new AbortController()
 
   const promise = (async () => {
@@ -137,6 +138,9 @@ export function analyzeUpload(file, campaignId, onProgress) {
     onProgress({ step: 'Processing...', progress: 12 })
 
     return new Promise((resolve, reject) => {
+      innerReject = reject
+      if (settled) { reject(new Error('Cancelled')); return }
+
       const params = new URLSearchParams({ jobId, campaignId })
       es = new EventSource(`${BASE}/analyze/stream?${params}`)
 
@@ -173,9 +177,11 @@ export function analyzeUpload(file, campaignId, onProgress) {
   })()
 
   promise.cancel = () => {
+    if (settled) return
     settled = true
     controller.abort()
     if (es) es.close()
+    if (innerReject) innerReject(new Error('Cancelled'))
   }
 
   return promise

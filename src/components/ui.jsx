@@ -47,6 +47,7 @@ export function CornerBrackets() {
 
 export function TopBar({ onAbout, onAdmin, page }) {
   const timerRef = React.useRef(null)
+  React.useEffect(() => () => { if (timerRef.current && timerRef.current !== 'fired') clearTimeout(timerRef.current) }, [])
   return (
     <div className="topbar">
       <span className="tb-time">9:41</span>

@@ -79,18 +79,34 @@ router.post('/toggle', (req, res) => {
   res.json({ enabled: ENABLED })
 })
 
+let bugWriteQueue = Promise.resolve()
+
 router.post('/bugs', async (req, res) => {
   const { description, device } = req.body
   if (!description?.trim()) {
     return res.status(400).json({ error: 'Description is required' })
   }
-  let bugs = []
-  try {
-    const raw = await readFile(bugsPath, 'utf8')
-    bugs = JSON.parse(raw)
-  } catch { /* empty or missing */ }
-  bugs.push({ id: Date.now(), description: description.trim(), device: device || {}, timestamp: new Date().toISOString() })
-  await writeFile(bugsPath, JSON.stringify(bugs, null, 2))
+  const desc = description.trim().slice(0, 2000)
+  const safeDevice = {
+    ua: String(device?.ua || '').slice(0, 300),
+    screen: String(device?.screen || '').slice(0, 20),
+    version: String(device?.version || '').slice(0, 10),
+  }
+
+  bugWriteQueue = bugWriteQueue.then(async () => {
+    let bugs = []
+    try {
+      const raw = await readFile(bugsPath, 'utf8')
+      bugs = JSON.parse(raw)
+    } catch { /* empty or missing */ }
+    bugs.push({ id: Date.now(), description: desc, device: safeDevice, timestamp: new Date().toISOString() })
+    if (bugs.length > 200) bugs = bugs.slice(-200)
+    await writeFile(bugsPath, JSON.stringify(bugs, null, 2))
+  }).catch(err => {
+    console.error('Failed to save bug report:', err.message)
+  })
+
+  await bugWriteQueue
   res.json({ ok: true })
 })
 

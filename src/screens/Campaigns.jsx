@@ -14,6 +14,7 @@ export default function CampaignsScreen({ go, SC, setCam }) {
       .then(setCampaigns)
       .catch(e => setErr(e.message))
       .finally(() => setLoading(false))
+    return () => { if (timerRef.current && timerRef.current !== 'fired') clearTimeout(timerRef.current) }
   }, [])
 
   function startHold(id) {
