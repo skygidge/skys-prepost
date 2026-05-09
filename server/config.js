@@ -1,3 +1,4 @@
+import 'dotenv/config'
 import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 import { mkdirSync } from 'fs'
