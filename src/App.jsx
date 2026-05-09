@@ -1,11 +1,125 @@
-import React from 'react'
+import React, { useState, useCallback } from 'react'
+import { TopBar, GlowLogo, CornerBrackets, Toast } from './components/ui.jsx'
+import HomeScreen from './screens/Home.jsx'
+import CampaignsScreen from './screens/Campaigns.jsx'
+import NewCampaignScreen from './screens/NewCampaign.jsx'
+import SourceScreen from './screens/Source.jsx'
+import LinkInputScreen from './screens/LinkInput.jsx'
+import CameraRollScreen from './screens/CameraRoll.jsx'
+import LoadingScreen from './screens/Loading.jsx'
+import HistoryScreen from './screens/History.jsx'
+
+const SC = { HOME: 0, CAMP: 1, NEW: 2, SRC: 3, LINK: 4, ROLL: 5, LOAD: 6, RES: 7, HIST: 8 }
+
+const PAGE_LABELS = {
+  [SC.HOME]: 'HOME', [SC.CAMP]: 'CAMPAIGNS', [SC.NEW]: 'NEW',
+  [SC.SRC]: 'SOURCE', [SC.LINK]: 'LINK', [SC.ROLL]: 'ROLL',
+  [SC.LOAD]: 'SCAN', [SC.RES]: 'REPORT', [SC.HIST]: 'HISTORY',
+}
+
+const NAV_MAP = {
+  [SC.HOME]: SC.HOME, [SC.CAMP]: SC.CAMP, [SC.NEW]: SC.CAMP, [SC.SRC]: SC.CAMP,
+  [SC.LINK]: SC.CAMP, [SC.ROLL]: SC.CAMP, [SC.LOAD]: SC.CAMP, [SC.RES]: SC.CAMP,
+  [SC.HIST]: SC.HIST,
+}
+
+function AboutOverlay({ onClose }) {
+  return (
+    <div className="about-overlay" onClick={onClose}>
+      <div className="about-card" onClick={e => e.stopPropagation()}>
+        <CornerBrackets />
+        <div className="kicker" style={{ color: 'var(--mid)', marginBottom: 8 }}>SYS · PROFILE</div>
+        <GlowLogo size="md" />
+        <div className="about-rule" />
+        <div className="about-built">BUILT BY SKY GIDGE</div>
+        <div className="about-role">Wetware Creative · Insta360 LA</div>
+        <a className="about-mail" href="mailto:sgidge@gmail.com">sgidge@gmail.com</a>
+        <div className="about-tags">
+          <span className="atag">LinkedIn</span>
+          <span className="atag">Portfolio</span>
+        </div>
+        <div className="about-pwr">POWERED BY CLAUDE · ANTHROPIC</div>
+        <div className="about-foot">TAP ANYWHERE TO CLOSE</div>
+      </div>
+    </div>
+  )
+}
 
 export default function App() {
+  const [scr, setScr] = useState(SC.HOME)
+  const [cam, setCam] = useState(null)
+  const [url, setUrl] = useState('')
+  const [picked, setPicked] = useState(null)
+  const [result, setResult] = useState(null)
+  const [about, setAbout] = useState(false)
+  const [toast, setToast] = useState(null)
+
+  const go = useCallback((s) => setScr(s), [])
+
+  const navItems = [
+    { id: SC.HOME, l: 'HOME' },
+    { id: SC.CAMP, l: 'BRIEFS' },
+    { id: SC.HIST, l: 'HISTORY' },
+  ]
+
+  const screens = {
+    [SC.HOME]: <HomeScreen go={go} SC={SC} />,
+    [SC.CAMP]: <CampaignsScreen go={go} SC={SC} setCam={setCam} />,
+    [SC.NEW]:  <NewCampaignScreen go={go} SC={SC} setToast={setToast} />,
+    [SC.SRC]:  <SourceScreen go={go} SC={SC} cam={cam} />,
+    [SC.LINK]: <LinkInputScreen go={go} SC={SC} url={url} setUrl={setUrl} />,
+    [SC.ROLL]: <CameraRollScreen go={go} SC={SC} picked={picked} setPicked={setPicked} />,
+    [SC.LOAD]: <LoadingScreen go={go} SC={SC} cam={cam} url={url} picked={picked} setResult={setResult} />,
+    [SC.RES]:  <PlaceholderResults go={go} SC={SC} result={result} />,
+    [SC.HIST]: <HistoryScreen go={go} SC={SC} setResult={setResult} />,
+  }
+
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100dvh', flexDirection: 'column', gap: 12 }}>
-      <div style={{ fontSize: 40 }}>🎬</div>
-      <h1 style={{ fontSize: 22, fontWeight: 700, color: '#FFD200', letterSpacing: '-0.5px' }}>Sky's PrePost</h1>
-      <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>Session 1 scaffold — server starting up</p>
+    <>
+      <div className="sys-overlay" />
+      <div className="scanline-layer" />
+
+      <div className="app-shell">
+        <TopBar onAbout={() => setAbout(true)} page={PAGE_LABELS[scr]} />
+        <div className="app-body">
+          {screens[scr]}
+          <Toast message={toast} />
+        </div>
+
+        <nav className="bnav">
+          {navItems.map(n => {
+            const active = NAV_MAP[scr] === n.id
+            return (
+              <button key={n.id}
+                className={`bnav-item ${active ? 'is-active' : ''}`}
+                onClick={() => go(n.id)}>
+                <span className="bnav-rule" />
+                <span className="bnav-label">{n.l}</span>
+              </button>
+            )
+          })}
+        </nav>
+
+        {about && <AboutOverlay onClose={() => setAbout(false)} />}
+      </div>
+    </>
+  )
+}
+
+function PlaceholderResults({ go, SC, result }) {
+  return (
+    <div className="screen">
+      <button className="back-btn" onClick={() => go(SC.HOME)}>
+        <span className="back-arrow" />
+        NEW CHECK
+      </button>
+      <h2 className="screen-h2">Report</h2>
+      <p className="screen-sub">Results will be built in Session 6</p>
+      {result?.analysis && (
+        <div style={{ padding: 16, background: 'var(--panel)', border: '1px solid var(--border)', fontFamily: 'var(--f-mono)', fontSize: 11, color: 'var(--mid)', whiteSpace: 'pre-wrap', maxHeight: 500, overflow: 'auto' }}>
+          {JSON.stringify(result.analysis, null, 2)}
+        </div>
+      )}
     </div>
   )
 }

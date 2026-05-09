@@ -1,0 +1,49 @@
+import React, { useRef } from 'react'
+import { Back, HudBtn } from '../components/ui.jsx'
+
+export default function CameraRollScreen({ go, SC, picked, setPicked }) {
+  const fileRef = useRef(null)
+
+  const handleFile = (e) => {
+    const f = e.target.files?.[0]
+    if (f) setPicked(f)
+  }
+
+  return (
+    <div className="screen">
+      <Back onClick={() => go(SC.SRC)} />
+      <h2 className="screen-h2">Camera Roll</h2>
+      <p className="screen-sub">Select a video from your device</p>
+
+      <input ref={fileRef} type="file" accept="video/*" style={{ display: 'none' }}
+        onChange={handleFile} />
+
+      <button
+        className={`field-drop ${picked ? 'has-file' : ''}`}
+        onClick={() => fileRef.current?.click()}
+        style={{ marginBottom: 16 }}
+      >
+        {picked ? (
+          <>
+            <span className="drop-tick">{'✓'} {picked.name}</span>
+            <span className="drop-sub">
+              {(picked.size / (1024 * 1024)).toFixed(1)}MB · TAP TO REPLACE
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="drop-icon">&#9654;</span>
+            <span className="drop-main">Tap to select video</span>
+            <span className="drop-sub">MP4 · MOV · WEBM</span>
+          </>
+        )}
+      </button>
+
+      {picked && (
+        <HudBtn kind="primary" style={{ marginTop: 16 }} onClick={() => go(SC.LOAD)}>
+          ANALYZE {picked.name.length > 20 ? picked.name.slice(0, 18) + '...' : picked.name}
+        </HudBtn>
+      )}
+    </div>
+  )
+}

@@ -1,14 +1,21 @@
 import { Router } from 'express'
-import { readdir, readFile } from 'fs/promises'
+import { readdir, readFile, writeFile } from 'fs/promises'
 import { join, resolve } from 'path'
-import { PATHS } from '../config.js'
+import multer from 'multer'
+import Anthropic from '@anthropic-ai/sdk'
+import { PATHS, ANTHROPIC_API_KEY } from '../config.js'
 
 const router = Router()
+const upload = multer({ limits: { fileSize: 5 * 1024 * 1024 } })
 
 function safeCampaignPath(id) {
   const resolved = resolve(PATHS.campaigns, `${id}.json`)
   if (!resolved.startsWith(resolve(PATHS.campaigns))) return null
   return resolved
+}
+
+function slugify(name) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50)
 }
 
 router.get('/', async (req, res) => {
@@ -39,6 +46,91 @@ router.get('/:id', async (req, res) => {
     res.json(JSON.parse(raw))
   } catch {
     res.status(404).json({ error: 'Campaign not found' })
+  }
+})
+
+router.post('/', upload.single('file'), async (req, res) => {
+  const { name } = req.body
+  let { brief } = req.body
+
+  if (!name?.trim()) {
+    return res.status(400).json({ error: 'Campaign name is required' })
+  }
+
+  if (req.file) {
+    if (req.file.originalname?.toLowerCase().endsWith('.pdf')) {
+      return res.status(400).json({ error: 'PDF files are not supported — please upload a .txt or .md file, or paste the brief text directly' })
+    }
+    brief = req.file.buffer.toString('utf8')
+  }
+
+  if (!brief?.trim()) {
+    return res.status(400).json({ error: 'Brief text or file is required' })
+  }
+
+  if (!ANTHROPIC_API_KEY) {
+    return res.status(500).json({ error: 'API key not configured' })
+  }
+
+  try {
+    const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY })
+    const msg = await client.messages.create({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 4096,
+      messages: [{
+        role: 'user',
+        content: `Parse the following marketing brief into a structured campaign checklist for video review.
+
+Return ONLY valid JSON with this exact structure:
+{
+  "name": ${JSON.stringify(name.trim())},
+  "description": "one-line description of the campaign",
+  "checklist": [
+    {
+      "item": "description of what to check",
+      "required": true/false,
+      "suggested_placement": "where in the video this should appear (e.g. 'first 5 seconds', 'outro', 'throughout')"
+    }
+  ]
+}
+
+Rules:
+- Extract every specific requirement from the brief
+- Mark items as required:true if they are mandatory/must-have
+- Mark items as required:false if they are nice-to-have/optional
+- Include suggested_placement based on context clues
+- Keep item descriptions concise but specific
+- Aim for 5-15 checklist items depending on brief complexity
+
+Brief:
+${brief.trim()}`
+      }],
+    })
+
+    const text = msg.content[0]?.text || ''
+    const jsonStart = text.indexOf('{')
+    const jsonEnd = text.lastIndexOf('}')
+    if (jsonStart === -1 || jsonEnd === -1) {
+      return res.status(500).json({ error: 'Failed to parse brief into checklist' })
+    }
+
+    const campaign = JSON.parse(text.slice(jsonStart, jsonEnd + 1))
+    const id = slugify(name.trim())
+    if (!id) {
+      return res.status(400).json({ error: 'Campaign name must contain at least one letter or number' })
+    }
+    campaign.id = id
+
+    const filePath = safeCampaignPath(id)
+    if (!filePath) {
+      return res.status(400).json({ error: 'Invalid campaign name' })
+    }
+
+    await writeFile(filePath, JSON.stringify(campaign, null, 2))
+    res.json(campaign)
+  } catch (err) {
+    console.error('Campaign creation failed:', err)
+    res.status(500).json({ error: `Failed to create campaign: ${err.message}` })
   }
 })
 

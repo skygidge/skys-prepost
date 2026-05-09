@@ -22,6 +22,16 @@ app.use('/api/campaigns', campaignsRouter)
 app.use('/api/analyze', analyzeRouter)
 app.use('/api/video', videoRouter)
 
+app.get('/api/history', async (req, res) => {
+  try {
+    const { readFile } = await import('fs/promises')
+    const raw = await readFile(PATHS.history, 'utf8')
+    res.json(JSON.parse(raw))
+  } catch {
+    res.json([])
+  }
+})
+
 async function cleanupTmp() {
   try {
     const files = await readdir(PATHS.tmp)
