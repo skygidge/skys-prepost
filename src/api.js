@@ -29,6 +29,22 @@ export async function createCampaign({ name, brief, file }) {
   return res.json()
 }
 
+export async function archiveCampaign(id) {
+  const res = await fetch(`${BASE}/campaigns/${encodeURIComponent(id)}/archive`, { method: 'POST' })
+  if (!res.ok) throw new Error('Failed to archive campaign')
+  return res.json()
+}
+
+export async function submitBugReport(report) {
+  const res = await fetch(`${BASE}/admin/bugs`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(report),
+  })
+  if (!res.ok) throw new Error('Failed to submit bug report')
+  return res.json()
+}
+
 export function analyzeSSE(payload, onProgress) {
   let settled = false
   const params = new URLSearchParams({
@@ -39,7 +55,10 @@ export function analyzeSSE(payload, onProgress) {
 
   const es = new EventSource(`${BASE}/analyze/stream?${params}`)
 
+  let rejectFn
   const promise = new Promise((resolve, reject) => {
+    rejectFn = reject
+
     es.addEventListener('progress', (e) => {
       try {
         const data = JSON.parse(e.data)
@@ -82,31 +101,82 @@ export function analyzeSSE(payload, onProgress) {
   })
 
   promise.cancel = () => {
+    if (settled) return
     settled = true
     es.close()
+    rejectFn(new Error('Cancelled'))
   }
 
   return promise
 }
 
-export async function analyzeUpload(file, campaignId, onProgress) {
-  const formData = new FormData()
-  formData.append('video', file)
-  formData.append('campaignId', campaignId)
+export function analyzeUpload(file, campaignId, onProgress) {
+  let settled = false
+  let es = null
+  const controller = new AbortController()
 
-  onProgress({ step: 'Uploading video...', progress: 5 })
+  const promise = (async () => {
+    onProgress({ step: 'Uploading video...', progress: 5 })
 
-  const res = await fetch(`${BASE}/analyze/upload`, {
-    method: 'POST',
-    body: formData,
-  })
+    const formData = new FormData()
+    formData.append('video', file)
+    formData.append('campaignId', campaignId)
 
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}))
-    throw new Error(data.error || 'Upload analysis failed')
+    const res = await fetch(`${BASE}/analyze/upload`, {
+      method: 'POST',
+      body: formData,
+      signal: controller.signal,
+    })
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}))
+      throw new Error(data.error || 'Upload failed')
+    }
+
+    const { jobId } = await res.json()
+    onProgress({ step: 'Processing...', progress: 12 })
+
+    return new Promise((resolve, reject) => {
+      const params = new URLSearchParams({ jobId, campaignId })
+      es = new EventSource(`${BASE}/analyze/stream?${params}`)
+
+      es.addEventListener('progress', (e) => {
+        try { onProgress(JSON.parse(e.data)) } catch {}
+      })
+
+      es.addEventListener('result', (e) => {
+        settled = true
+        es.close()
+        try { resolve(JSON.parse(e.data)) }
+        catch { reject(new Error('Invalid result data')) }
+      })
+
+      es.addEventListener('error', (e) => {
+        if (settled) return
+        settled = true
+        es.close()
+        if (e.data) {
+          try { reject(new Error(JSON.parse(e.data).error || 'Analysis failed')) }
+          catch { reject(new Error('Analysis failed')) }
+        } else {
+          reject(new Error('Connection lost'))
+        }
+      })
+
+      es.onerror = () => {
+        if (settled) return
+        settled = true
+        es.close()
+        reject(new Error('Connection to server lost'))
+      }
+    })
+  })()
+
+  promise.cancel = () => {
+    settled = true
+    controller.abort()
+    if (es) es.close()
   }
 
-  onProgress({ step: 'Processing...', progress: 50 })
-  const result = await res.json()
-  return result
+  return promise
 }

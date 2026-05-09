@@ -5,7 +5,7 @@ import { join } from 'path'
 import { randomUUID } from 'crypto'
 import { pipeline } from 'stream/promises'
 
-const MAX_DOWNLOAD_SIZE = 500 * 1024 * 1024
+const MAX_DOWNLOAD_SIZE = 3 * 1024 * 1024 * 1024
 const MAX_CONCURRENT = 2
 let activeDownloads = 0
 
@@ -77,7 +77,7 @@ async function downloadYouTube(url, destDir) {
     '--merge-output-format', 'mp4',
     '-o', outPath,
     '--no-playlist',
-    '--max-filesize', '500m',
+    '--max-filesize', '3g',
     url,
   ])
   await stat(outPath)
@@ -125,7 +125,7 @@ async function downloadDropbox(url, destDir) {
 function checkContentLength(res) {
   const contentLength = parseInt(res.headers.get('content-length'), 10)
   if (contentLength && contentLength > MAX_DOWNLOAD_SIZE) {
-    throw new Error(`File too large: ${Math.round(contentLength / 1024 / 1024)}MB exceeds 500MB limit`)
+    throw new Error(`File too large: ${Math.round(contentLength / 1024 / 1024)}MB exceeds 3GB limit`)
   }
 }
 
@@ -139,7 +139,7 @@ async function downloadFetch(url, destDir) {
   const fileStat = await stat(outPath)
   if (fileStat.size > MAX_DOWNLOAD_SIZE) {
     await unlink(outPath)
-    throw new Error('Downloaded file exceeds 500MB limit')
+    throw new Error('Downloaded file exceeds 3GB limit')
   }
   return { id, path: outPath }
 }

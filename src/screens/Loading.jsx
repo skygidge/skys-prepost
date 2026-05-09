@@ -47,26 +47,28 @@ export default function LoadingScreen({ go, SC, cam, url, picked, setResult }) {
       setResult(result)
       setTimeout(() => go(SC.RES), 400)
     } catch (err) {
+      if (err.message === 'Cancelled') return
       setError(err.message)
     }
   }
 
   async function runUpload() {
     try {
-      setStep('Uploading video...')
-      setProg(5)
-      const result = await analyzeUpload(
+      const promise = analyzeUpload(
         picked, cam.id,
         (event) => {
           if (event.step) setStep(event.step)
           if (event.progress != null) setProg(event.progress)
         }
       )
+      cancelRef.current = promise.cancel
+      const result = await promise
       setProg(100)
       setStep('Complete')
       setResult(result)
       setTimeout(() => go(SC.RES), 400)
     } catch (err) {
+      if (err.name === 'AbortError') return
       setError(err.message)
     }
   }
@@ -86,9 +88,16 @@ export default function LoadingScreen({ go, SC, cam, url, picked, setResult }) {
             {error}
           </div>
         ) : (
-          <div className="load-meta">
-            USUALLY 10-30 SECONDS · <span className="load-blink">{'●'}</span> LIVE
-          </div>
+          <>
+            <div className="load-meta">
+              USUALLY 10-30 SECONDS · <span className="load-blink">{'●'}</span> LIVE
+            </div>
+            <div className="load-note">Results save to History — you can leave this screen</div>
+            <a className="load-newsletter" href="https://arashivision.feishu.cn/wiki/PMxvwUl7miRpi3kkMWJcVhJin9b" target="_blank" rel="noopener noreferrer">
+              <span className="load-nl-name">The Prompt Response</span>
+              <span className="load-nl-zh">AI速写</span>
+            </a>
+          </>
         )}
 
         <div className="load-rail">

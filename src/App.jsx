@@ -8,19 +8,21 @@ import LinkInputScreen from './screens/LinkInput.jsx'
 import CameraRollScreen from './screens/CameraRoll.jsx'
 import LoadingScreen from './screens/Loading.jsx'
 import HistoryScreen from './screens/History.jsx'
+import AdminScreen from './screens/Admin.jsx'
 
-const SC = { HOME: 0, CAMP: 1, NEW: 2, SRC: 3, LINK: 4, ROLL: 5, LOAD: 6, RES: 7, HIST: 8 }
+const SC = { HOME: 0, CAMP: 1, NEW: 2, SRC: 3, LINK: 4, ROLL: 5, LOAD: 6, RES: 7, HIST: 8, ADMIN: 9 }
 
 const PAGE_LABELS = {
   [SC.HOME]: 'HOME', [SC.CAMP]: 'CAMPAIGNS', [SC.NEW]: 'NEW',
   [SC.SRC]: 'SOURCE', [SC.LINK]: 'LINK', [SC.ROLL]: 'ROLL',
   [SC.LOAD]: 'SCAN', [SC.RES]: 'REPORT', [SC.HIST]: 'HISTORY',
+  [SC.ADMIN]: 'ADMIN',
 }
 
 const NAV_MAP = {
   [SC.HOME]: SC.HOME, [SC.CAMP]: SC.CAMP, [SC.NEW]: SC.CAMP, [SC.SRC]: SC.CAMP,
   [SC.LINK]: SC.CAMP, [SC.ROLL]: SC.CAMP, [SC.LOAD]: SC.CAMP, [SC.RES]: SC.CAMP,
-  [SC.HIST]: SC.HIST,
+  [SC.HIST]: SC.HIST, [SC.ADMIN]: SC.HOME,
 }
 
 function AboutOverlay({ onClose }) {
@@ -28,17 +30,19 @@ function AboutOverlay({ onClose }) {
     <div className="about-overlay" onClick={onClose}>
       <div className="about-card" onClick={e => e.stopPropagation()}>
         <CornerBrackets />
-        <div className="kicker" style={{ color: 'var(--mid)', marginBottom: 8 }}>SYS · PROFILE</div>
+        <div className="kicker" style={{ color: 'var(--mid)', marginBottom: 8 }}>SYS {'·'} PROFILE</div>
         <GlowLogo size="md" />
         <div className="about-rule" />
-        <div className="about-built">BUILT BY SKY GIDGE</div>
-        <div className="about-role">Wetware Creative · Insta360 LA</div>
-        <a className="about-mail" href="mailto:sgidge@gmail.com">sgidge@gmail.com</a>
+        <div className="about-built">MADE BY SKY GIDGE FOR INSTA360</div>
         <div className="about-tags">
-          <span className="atag">LinkedIn</span>
-          <span className="atag">Portfolio</span>
+          <a className="atag" href="https://www.instagram.com/skythomasgidge/" target="_blank" rel="noopener noreferrer">Instagram</a>
+          <a className="atag" href="https://www.linkedin.com/in/skygidge/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
         </div>
-        <div className="about-pwr">POWERED BY CLAUDE · ANTHROPIC</div>
+        <a className="about-newsletter" href="https://arashivision.feishu.cn/wiki/PMxvwUl7miRpi3kkMWJcVhJin9b" target="_blank" rel="noopener noreferrer">
+          <span className="about-nl-label">{'⚡'} READ</span>
+          <span className="about-nl-name">The Prompt Response</span>
+        </a>
+        <div className="about-pwr">POWERED BY CLAUDE {'·'} ANTHROPIC</div>
         <div className="about-foot">TAP ANYWHERE TO CLOSE</div>
       </div>
     </div>
@@ -53,8 +57,21 @@ export default function App() {
   const [result, setResult] = useState(null)
   const [about, setAbout] = useState(false)
   const [toast, setToast] = useState(null)
+  const [toastError, setToastError] = useState(false)
 
-  const go = useCallback((s) => setScr(s), [])
+  const showToast = useCallback((msg, error = false) => {
+    setToast(msg)
+    setToastError(error)
+    if (!error) setTimeout(() => setToast(null), 3000)
+  }, [])
+
+  const go = useCallback((s) => {
+    if (s === SC.HOME || s === SC.CAMP || s === SC.HIST) {
+      setUrl('')
+      setPicked(null)
+    }
+    setScr(s)
+  }, [])
 
   const navItems = [
     { id: SC.HOME, l: 'HOME' },
@@ -65,13 +82,14 @@ export default function App() {
   const screens = {
     [SC.HOME]: <HomeScreen go={go} SC={SC} />,
     [SC.CAMP]: <CampaignsScreen go={go} SC={SC} setCam={setCam} />,
-    [SC.NEW]:  <NewCampaignScreen go={go} SC={SC} setToast={setToast} />,
+    [SC.NEW]:  <NewCampaignScreen go={go} SC={SC} setToast={showToast} />,
     [SC.SRC]:  <SourceScreen go={go} SC={SC} cam={cam} />,
     [SC.LINK]: <LinkInputScreen go={go} SC={SC} url={url} setUrl={setUrl} />,
     [SC.ROLL]: <CameraRollScreen go={go} SC={SC} picked={picked} setPicked={setPicked} />,
     [SC.LOAD]: <LoadingScreen go={go} SC={SC} cam={cam} url={url} picked={picked} setResult={setResult} />,
     [SC.RES]:  <PlaceholderResults go={go} SC={SC} result={result} />,
     [SC.HIST]: <HistoryScreen go={go} SC={SC} setResult={setResult} />,
+    [SC.ADMIN]: <AdminScreen go={go} SC={SC} />,
   }
 
   return (
@@ -80,10 +98,10 @@ export default function App() {
       <div className="scanline-layer" />
 
       <div className="app-shell">
-        <TopBar onAbout={() => setAbout(true)} page={PAGE_LABELS[scr]} />
+        <TopBar onAbout={() => setAbout(true)} onAdmin={() => go(SC.ADMIN)} page={PAGE_LABELS[scr]} />
         <div className="app-body">
           {screens[scr]}
-          <Toast message={toast} />
+          <Toast message={toast} isError={toastError} onDismiss={() => setToast(null)} />
         </div>
 
         <nav className="bnav">

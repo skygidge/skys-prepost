@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react'
-import { Back, SecLabel, Pill } from '../components/ui.jsx'
-import { getCampaigns } from '../api.js'
+import React, { useState, useEffect, useRef } from 'react'
+import { Back, SecLabel, Pill, HudBtn } from '../components/ui.jsx'
+import { getCampaigns, archiveCampaign } from '../api.js'
 
 export default function CampaignsScreen({ go, SC, setCam }) {
   const [campaigns, setCampaigns] = useState([])
   const [err, setErr] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [archiving, setArchiving] = useState(null)
+  const timerRef = useRef(null)
 
   useEffect(() => {
     getCampaigns()
@@ -13,6 +15,24 @@ export default function CampaignsScreen({ go, SC, setCam }) {
       .catch(e => setErr(e.message))
       .finally(() => setLoading(false))
   }, [])
+
+  function startHold(id) {
+    timerRef.current = setTimeout(() => { timerRef.current = 'fired'; setArchiving(id) }, 1000)
+  }
+  function endHold() {
+    if (timerRef.current === 'fired') { timerRef.current = null; return true }
+    clearTimeout(timerRef.current)
+    timerRef.current = null
+    return false
+  }
+
+  async function confirmArchive(id) {
+    try {
+      await archiveCampaign(id)
+      setCampaigns(prev => prev.filter(c => c.id !== id))
+    } catch { /* */ }
+    setArchiving(null)
+  }
 
   return (
     <div className="screen">
@@ -27,16 +47,35 @@ export default function CampaignsScreen({ go, SC, setCam }) {
 
       <SecLabel idx="01" title="Active Briefs" />
       {campaigns.map(c => (
-        <button key={c.id} className="camp-card" onClick={() => { setCam(c); go(SC.SRC); }}>
-          <div className="camp-card-top">
-            <span className="camp-name">{c.name}</span>
-            <Pill kind="ok">ACTIVE</Pill>
-          </div>
-          <div className="camp-desc">{c.description || c.name}</div>
-          <div className="camp-meta">
-            <span>{(c.items || c.checklist || []).length} CHECKPOINTS</span>
-          </div>
-          <span className="camp-arrow">{'↗'}</span>
+        <button key={c.id} className="camp-card"
+          onClick={() => { if (endHold() || archiving) return; setCam(c); go(SC.SRC); }}
+          onTouchStart={() => startHold(c.id)}
+          onTouchEnd={() => endHold()}
+          onTouchMove={() => { clearTimeout(timerRef.current); timerRef.current = null }}
+          onMouseDown={() => startHold(c.id)}
+          onMouseUp={() => endHold()}
+        >
+          {archiving === c.id ? (
+            <div className="camp-card-archive">
+              <div className="camp-archive-label">ARCHIVE THIS CAMPAIGN?</div>
+              <div className="camp-archive-actions">
+                <HudBtn kind="ghost" onClick={(e) => { e.stopPropagation(); confirmArchive(c.id) }}>CONFIRM</HudBtn>
+                <HudBtn kind="ghost" onClick={(e) => { e.stopPropagation(); setArchiving(null) }}>CANCEL</HudBtn>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="camp-card-top">
+                <span className="camp-name">{c.name}</span>
+                <Pill kind="ok">ACTIVE</Pill>
+              </div>
+              <div className="camp-desc">{c.description || c.name}</div>
+              <div className="camp-meta">
+                <span>{(c.items || c.checklist || []).length} CHECKPOINTS</span>
+              </div>
+              <span className="camp-arrow">{'↗'}</span>
+            </>
+          )}
         </button>
       ))}
 

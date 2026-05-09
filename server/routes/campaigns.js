@@ -6,7 +6,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { PATHS, ANTHROPIC_API_KEY } from '../config.js'
 
 const router = Router()
-const upload = multer({ limits: { fileSize: 5 * 1024 * 1024 } })
+const upload = multer({ limits: { fileSize: 500 * 1024 * 1024 } })
 
 function safeCampaignPath(id) {
   const resolved = resolve(PATHS.campaigns, `${id}.json`)
@@ -26,7 +26,9 @@ router.get('/', async (req, res) => {
       if (!f.endsWith('.json')) continue
       try {
         const raw = await readFile(join(PATHS.campaigns, f), 'utf8')
-        campaigns.push(JSON.parse(raw))
+        const parsed = JSON.parse(raw)
+        if (parsed.archived) continue
+        campaigns.push(parsed)
       } catch (err) {
         console.warn(`Skipping malformed campaign file: ${f}`, err.message)
       }
@@ -114,12 +116,27 @@ ${brief.trim()}`
       return res.status(500).json({ error: 'Failed to parse brief into checklist' })
     }
 
-    const campaign = JSON.parse(text.slice(jsonStart, jsonEnd + 1))
+    const parsed = JSON.parse(text.slice(jsonStart, jsonEnd + 1))
+    const checklist = parsed.checklist
+    if (!Array.isArray(checklist) || checklist.length === 0) {
+      return res.status(500).json({ error: 'Failed to extract checklist from brief' })
+    }
+
     const id = slugify(name.trim())
     if (!id) {
       return res.status(400).json({ error: 'Campaign name must contain at least one letter or number' })
     }
-    campaign.id = id
+
+    const campaign = {
+      id,
+      name: name.trim(),
+      description: typeof parsed.description === 'string' ? parsed.description : '',
+      checklist: checklist.map(c => ({
+        item: String(c.item || ''),
+        required: Boolean(c.required),
+        suggested_placement: String(c.suggested_placement || ''),
+      })).filter(c => c.item),
+    }
 
     const filePath = safeCampaignPath(id)
     if (!filePath) {
@@ -131,6 +148,20 @@ ${brief.trim()}`
   } catch (err) {
     console.error('Campaign creation failed:', err)
     res.status(500).json({ error: `Failed to create campaign: ${err.message}` })
+  }
+})
+
+router.post('/:id/archive', async (req, res) => {
+  const filePath = safeCampaignPath(req.params.id)
+  if (!filePath) return res.status(400).json({ error: 'Invalid campaign ID' })
+  try {
+    const raw = await readFile(filePath, 'utf8')
+    const campaign = JSON.parse(raw)
+    campaign.archived = true
+    await writeFile(filePath, JSON.stringify(campaign, null, 2))
+    res.json({ ok: true })
+  } catch {
+    res.status(404).json({ error: 'Campaign not found' })
   }
 })
 

@@ -1,6 +1,6 @@
 import React from 'react'
 
-export const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`
+export const fmt = (s) => { const t = Math.round(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` }
 
 export function GlowLogo({ size = 'lg', subtitle }) {
   const rows = [
@@ -45,12 +45,19 @@ export function CornerBrackets() {
   )
 }
 
-export function TopBar({ onAbout, page }) {
+export function TopBar({ onAbout, onAdmin, page }) {
+  const timerRef = React.useRef(null)
   return (
     <div className="topbar">
       <span className="tb-time">9:41</span>
       <span className="tb-id">{page || 'PREPOST'} // v1.0</span>
-      <button className="tb-about" onClick={onAbout} aria-label="About">
+      <button className="tb-about"
+        onClick={() => { if (timerRef.current === 'fired') return; onAbout() }}
+        onTouchStart={() => { timerRef.current = setTimeout(() => { timerRef.current = 'fired'; onAdmin?.() }, 5000) }}
+        onTouchEnd={() => { if (timerRef.current === 'fired') return; clearTimeout(timerRef.current); timerRef.current = null }}
+        onMouseDown={() => { timerRef.current = setTimeout(() => { timerRef.current = 'fired'; onAdmin?.() }, 5000) }}
+        onMouseUp={() => { if (timerRef.current === 'fired') return; clearTimeout(timerRef.current); timerRef.current = null }}
+        aria-label="About">
         <span className="ping-dot" />
       </button>
     </div>
@@ -138,7 +145,12 @@ export function HudBtn({ onClick, children, disabled, kind = 'primary', style })
   )
 }
 
-export function Toast({ message }) {
+export function Toast({ message, isError, onDismiss }) {
   if (!message) return null
-  return <div className="toast">{message}</div>
+  return (
+    <div className={`toast${isError ? ' toast-error' : ''}`} onClick={isError ? onDismiss : undefined}>
+      {message}
+      {isError && <span className="toast-dismiss">{'✕'}</span>}
+    </div>
+  )
 }

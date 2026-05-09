@@ -7,11 +7,14 @@ import * as config from './config.js'
 import campaignsRouter from './routes/campaigns.js'
 import analyzeRouter from './routes/analyze.js'
 import videoRouter from './routes/video.js'
+import adminRouter from './routes/admin.js'
 
 const app = express()
 
 app.use(cors())
 app.use(express.json())
+
+app.use('/api/admin', adminRouter)
 
 app.use((req, res, next) => {
   if (!config.ENABLED) return res.status(503).json({ error: 'Maintenance mode' })

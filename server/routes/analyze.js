@@ -9,8 +9,48 @@ import { transcribe } from '../lib/transcribe.js'
 import { analyzeWithClaude } from '../lib/analyze.js'
 
 const router = Router()
-const upload = multer({ dest: PATHS.tmp, limits: { fileSize: 500 * 1024 * 1024 } })
 
+const VIDEO_EXTS = new Set(['.mp4', '.mov', '.avi', '.mkv', '.webm', '.m4v', '.wmv', '.flv'])
+const VIDEO_MIMES = new Set(['video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/x-matroska', 'video/webm', 'video/x-m4v', 'video/x-ms-wmv', 'video/x-flv'])
+
+const upload = multer({
+  dest: PATHS.tmp,
+  limits: { fileSize: 3 * 1024 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const ext = (file.originalname || '').toLowerCase().match(/\.[^.]+$/)?.[0]
+    if (VIDEO_MIMES.has(file.mimetype) || (ext && VIDEO_EXTS.has(ext))) {
+      cb(null, true)
+    } else {
+      cb(new Error('Only video files are accepted'))
+    }
+  },
+})
+
+const pendingUploads = new Map()
+
+const MAX_PIPELINES = 2
+let activePipelines = 0
+const pipelineQueue = []
+
+function enqueuePipeline(fn) {
+  return new Promise((resolve, reject) => {
+    const run = () => {
+      activePipelines++
+      fn().then(resolve, reject).finally(() => {
+        activePipelines--
+        const next = pipelineQueue.shift()
+        if (next) next()
+      })
+    }
+    if (activePipelines < MAX_PIPELINES) {
+      run()
+    } else {
+      pipelineQueue.push(run)
+    }
+  })
+}
+
+const HISTORY_MAX = 200
 let historyWriteQueue = Promise.resolve()
 
 function saveToHistory(entry) {
@@ -21,6 +61,7 @@ function saveToHistory(entry) {
       history = JSON.parse(raw)
     } catch { /* empty or missing */ }
     history.unshift(entry)
+    if (history.length > HISTORY_MAX) history = history.slice(0, HISTORY_MAX)
     await writeFile(PATHS.history, JSON.stringify(history, null, 2))
   }).catch(err => {
     console.error('Failed to save history:', err.message)
@@ -109,6 +150,7 @@ async function runPipeline({ url, videoPath: uploadedPath, campaignId, onProgres
 
     rm(join(workDir, 'frames'), { recursive: true, force: true }).catch(() => {})
     rm(join(workDir, 'audio.wav'), { force: true }).catch(() => {})
+    rm(join(workDir, 'captions.vtt'), { force: true }).catch(() => {})
 
     return result
   } catch (err) {
@@ -131,11 +173,11 @@ router.post('/', async (req, res) => {
   }
 
   try {
-    const result = await runPipeline({
+    const result = await enqueuePipeline(() => runPipeline({
       url,
       campaignId,
       onProgress: () => {},
-    })
+    }))
     res.json(result)
   } catch (err) {
     console.error('Pipeline failed:', err)
@@ -144,14 +186,27 @@ router.post('/', async (req, res) => {
 })
 
 router.get('/stream', async (req, res) => {
-  const { url, campaignId } = req.query
-  if (!url || !campaignId) {
-    return res.status(400).json({ error: 'url and campaignId are required' })
-  }
+  const { url, campaignId, jobId } = req.query
 
-  const source = detectSource(url)
-  if (!source) {
-    return res.status(400).json({ error: 'Invalid or unsupported URL' })
+  let videoPath = null
+  if (jobId) {
+    const upload = pendingUploads.get(jobId)
+    if (!upload) {
+      return res.status(404).json({ error: 'Upload not found or expired' })
+    }
+    videoPath = upload.path
+    pendingUploads.delete(jobId)
+    if (!campaignId) {
+      return res.status(400).json({ error: 'campaignId is required' })
+    }
+  } else {
+    if (!url || !campaignId) {
+      return res.status(400).json({ error: 'url and campaignId are required' })
+    }
+    const source = detectSource(url)
+    if (!source) {
+      return res.status(400).json({ error: 'Invalid or unsupported URL' })
+    }
   }
 
   res.writeHead(200, {
@@ -165,13 +220,14 @@ router.get('/stream', async (req, res) => {
   req.on('close', () => { closed = true })
 
   try {
-    const result = await runPipeline({
-      url,
-      campaignId,
-      onProgress: (data) => {
-        if (!closed) sendSSE(res, 'progress', data)
-      },
-    })
+    const pipelineArgs = { campaignId, onProgress: (data) => { if (!closed) sendSSE(res, 'progress', data) } }
+    if (videoPath) {
+      pipelineArgs.videoPath = videoPath
+    } else {
+      pipelineArgs.url = url
+    }
+
+    const result = await enqueuePipeline(() => runPipeline(pipelineArgs))
     if (!closed) {
       sendSSE(res, 'result', result)
     }
@@ -185,27 +241,43 @@ router.get('/stream', async (req, res) => {
   }
 })
 
-router.post('/upload', upload.single('video'), async (req, res) => {
+router.post('/upload', (req, res, next) => {
+  upload.single('video')(req, res, (err) => {
+    if (err) {
+      if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'File exceeds 3GB limit' })
+      return res.status(400).json({ error: err.message })
+    }
+    next()
+  })
+}, async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No video file uploaded' })
   }
 
   const { campaignId } = req.body
   if (!campaignId) {
+    rm(req.file.path, { force: true }).catch(() => {})
     return res.status(400).json({ error: 'campaignId is required' })
   }
 
-  try {
-    const result = await runPipeline({
-      videoPath: req.file.path,
-      campaignId,
-      onProgress: () => {},
-    })
-    res.json(result)
-  } catch (err) {
-    console.error('Upload pipeline failed:', err)
-    res.status(500).json({ error: `Pipeline failed: ${err.message}` })
-  }
+  const { randomUUID } = await import('crypto')
+  const jobId = randomUUID()
+
+  pendingUploads.set(jobId, { path: req.file.path, campaignId, created: Date.now() })
+
+  setTimeout(() => {
+    const entry = pendingUploads.get(jobId)
+    if (entry) {
+      pendingUploads.delete(jobId)
+      rm(entry.path, { force: true }).catch(() => {})
+    }
+  }, 5 * 60 * 1000)
+
+  res.json({ jobId })
 })
+
+export function getPipelineStats() {
+  return { active: activePipelines, queued: pipelineQueue.length, max: MAX_PIPELINES }
+}
 
 export default router

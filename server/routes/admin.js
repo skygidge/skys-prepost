@@ -1,0 +1,97 @@
+import { Router } from 'express'
+import { readdir, stat, readFile, writeFile } from 'fs/promises'
+import { join } from 'path'
+import { execFile } from 'child_process'
+import { PATHS, ENABLED, setEnabled } from '../config.js'
+import { getPipelineStats } from './analyze.js'
+
+const router = Router()
+
+function getVersion(cmd, args) {
+  return new Promise((resolve) => {
+    execFile(cmd, args, { timeout: 5000 }, (err, stdout) => {
+      if (err) return resolve(null)
+      resolve(stdout.trim().split('\n')[0])
+    })
+  })
+}
+
+async function getDiskUsage(dir) {
+  let totalBytes = 0
+  let fileCount = 0
+  try {
+    const entries = await readdir(dir)
+    for (const entry of entries) {
+      try {
+        const p = join(dir, entry)
+        const s = await stat(p)
+        if (s.isDirectory()) {
+          const sub = await getDiskUsage(p)
+          totalBytes += sub.bytes
+          fileCount += sub.files
+        } else {
+          totalBytes += s.size
+          fileCount++
+        }
+      } catch { /* skip */ }
+    }
+  } catch { /* empty */ }
+  return { bytes: totalBytes, files: fileCount }
+}
+
+const bugsPath = join(PATHS.data, 'bugs.json')
+
+router.get('/status', async (_req, res) => {
+  const [pipeline, disk, historyCount, bugCount, ytdlp, ffmpeg, whisper] = await Promise.all([
+    Promise.resolve(getPipelineStats()),
+    getDiskUsage(PATHS.tmp),
+    readFile(PATHS.history, 'utf8').then(r => JSON.parse(r).length).catch(() => 0),
+    readFile(bugsPath, 'utf8').then(r => JSON.parse(r).length).catch(() => 0),
+    getVersion('yt-dlp', ['--version']),
+    getVersion('ffmpeg', ['-version']),
+    getVersion('whisper-cpp', ['--help']),
+  ])
+
+  res.json({
+    enabled: ENABLED,
+    pipeline,
+    disk: {
+      bytes: disk.bytes,
+      mb: Math.round(disk.bytes / 1024 / 1024),
+      files: disk.files,
+    },
+    historyCount,
+    bugCount,
+    deps: {
+      'yt-dlp': ytdlp || 'not found',
+      ffmpeg: ffmpeg ? ffmpeg.match(/version\s+(\S+)/)?.[1] || ffmpeg : 'not found',
+      'whisper-cpp': whisper ? 'installed' : 'not found',
+    },
+  })
+})
+
+router.post('/toggle', (req, res) => {
+  const { enabled } = req.body
+  if (typeof enabled !== 'boolean') {
+    return res.status(400).json({ error: 'enabled must be a boolean' })
+  }
+  setEnabled(enabled)
+  res.json({ enabled: ENABLED })
+})
+
+router.post('/bugs', async (req, res) => {
+  const { description, device } = req.body
+  if (!description?.trim()) {
+    return res.status(400).json({ error: 'Description is required' })
+  }
+  let bugs = []
+  try {
+    const raw = await readFile(bugsPath, 'utf8')
+    bugs = JSON.parse(raw)
+  } catch { /* empty or missing */ }
+  bugs.push({ id: Date.now(), description: description.trim(), device: device || {}, timestamp: new Date().toISOString() })
+  await writeFile(bugsPath, JSON.stringify(bugs, null, 2))
+  res.json({ ok: true })
+})
+
+export default router
