@@ -8,9 +8,15 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 try {
   const envFile = readFileSync(join(__dirname, '../.env'), 'utf8')
   for (const line of envFile.split('\n')) {
-    const match = line.match(/^([^=]+)=(.*)$/)
+    const trimmed = line.trim()
+    if (!trimmed || trimmed.startsWith('#')) continue
+    const match = trimmed.match(/^([^=]+)=(.*)$/)
     if (match && !process.env[match[1]]) {
-      process.env[match[1]] = match[2].trim()
+      let val = match[2].trim()
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1)
+      }
+      process.env[match[1]] = val
     }
   }
 } catch { /* no .env file */ }

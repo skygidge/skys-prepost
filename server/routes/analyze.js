@@ -90,6 +90,10 @@ router.post('/', async (req, res) => {
 
     await saveToHistory(result)
 
+    // Clean up frames and audio, keep video for the player
+    rm(join(workDir, 'frames'), { recursive: true, force: true }).catch(() => {})
+    rm(join(workDir, 'audio.wav'), { force: true }).catch(() => {})
+
     res.json(result)
   } catch (err) {
     console.error('Pipeline failed:', err)

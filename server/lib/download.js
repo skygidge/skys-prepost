@@ -39,9 +39,9 @@ function assertSafeUrl(url) {
   }
 }
 
-function exec(cmd, args) {
+function exec(cmd, args, opts = {}) {
   return new Promise((resolve, reject) => {
-    execFile(cmd, args, { maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(cmd, args, { maxBuffer: 10 * 1024 * 1024, timeout: 300000, ...opts }, (err, stdout, stderr) => {
       if (err) {
         err.stderr = stderr
         return reject(err)
@@ -49,6 +49,22 @@ function exec(cmd, args) {
       resolve({ stdout: stdout.trim(), stderr: stderr.trim() })
     })
   })
+}
+
+async function safeFetch(url, maxRedirects = 5) {
+  let currentUrl = url
+  for (let i = 0; i < maxRedirects; i++) {
+    assertSafeUrl(currentUrl)
+    const res = await fetch(currentUrl, { redirect: 'manual' })
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get('location')
+      if (!location) throw new Error('Redirect with no location header')
+      currentUrl = new URL(location, currentUrl).toString()
+      continue
+    }
+    return res
+  }
+  throw new Error('Too many redirects')
 }
 
 async function downloadYouTube(url, destDir) {
@@ -87,7 +103,7 @@ async function downloadDrive(url, destDir) {
   } catch {
     // Fall back to direct download for small files
     const directUrl = `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`
-    const res = await fetch(directUrl, { redirect: 'follow' })
+    const res = await safeFetch(directUrl)
     if (!res.ok) throw new Error(`Drive download failed: ${res.status}`)
     const contentType = res.headers.get('content-type') || ''
     if (contentType.includes('text/html')) {
@@ -114,10 +130,9 @@ function checkContentLength(res) {
 }
 
 async function downloadFetch(url, destDir) {
-  assertSafeUrl(url)
   const id = randomUUID()
   const outPath = join(destDir, `${id}.mp4`)
-  const res = await fetch(url, { redirect: 'follow' })
+  const res = await safeFetch(url)
   if (!res.ok) throw new Error(`Download failed: ${res.status} ${res.statusText}`)
   checkContentLength(res)
   await pipeline(res.body, createWriteStream(outPath))
