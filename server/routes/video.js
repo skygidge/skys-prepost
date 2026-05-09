@@ -1,23 +1,26 @@
 import { Router } from 'express'
-import { createReadStream, statSync } from 'fs'
-import { join } from 'path'
+import { createReadStream } from 'fs'
+import { stat } from 'fs/promises'
+import { resolve } from 'path'
 import { PATHS } from '../config.js'
 
 const router = Router()
 
-// GET /api/video/:id — streams the video file for the HTML5 player
-router.get('/:id', (req, res) => {
-  const filePath = join(PATHS.tmp, `${req.params.id}.mp4`)
+router.get('/:id', async (req, res) => {
+  const filePath = resolve(PATHS.tmp, `${req.params.id}.mp4`)
+  if (!filePath.startsWith(resolve(PATHS.tmp))) {
+    return res.status(400).json({ error: 'Invalid video ID' })
+  }
   try {
-    const stat = statSync(filePath)
+    const fileStat = await stat(filePath)
     const range = req.headers.range
     if (range) {
       const [startStr, endStr] = range.replace(/bytes=/, '').split('-')
       const start = parseInt(startStr, 10)
-      const end = endStr ? parseInt(endStr, 10) : stat.size - 1
+      const end = endStr ? parseInt(endStr, 10) : fileStat.size - 1
       const chunkSize = end - start + 1
       res.writeHead(206, {
-        'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+        'Content-Range': `bytes ${start}-${end}/${fileStat.size}`,
         'Accept-Ranges': 'bytes',
         'Content-Length': chunkSize,
         'Content-Type': 'video/mp4',
@@ -25,7 +28,7 @@ router.get('/:id', (req, res) => {
       createReadStream(filePath, { start, end }).pipe(res)
     } else {
       res.writeHead(200, {
-        'Content-Length': stat.size,
+        'Content-Length': fileStat.size,
         'Content-Type': 'video/mp4',
       })
       createReadStream(filePath).pipe(res)

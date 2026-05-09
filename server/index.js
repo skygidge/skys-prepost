@@ -1,6 +1,7 @@
 import express from 'express'
 import cors from 'cors'
-import { ENABLED, PORT } from './config.js'
+import { PORT } from './config.js'
+import * as config from './config.js'
 import campaignsRouter from './routes/campaigns.js'
 import analyzeRouter from './routes/analyze.js'
 import videoRouter from './routes/video.js'
@@ -11,7 +12,7 @@ app.use(cors())
 app.use(express.json())
 
 app.use((req, res, next) => {
-  if (!ENABLED) return res.status(503).json({ error: 'Maintenance mode' })
+  if (!config.ENABLED) return res.status(503).json({ error: 'Maintenance mode' })
   next()
 })
 
