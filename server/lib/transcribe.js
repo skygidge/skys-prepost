@@ -102,7 +102,7 @@ async function whisperTranscribe(videoPath, outputDir) {
 
   if (hasWhisperCpp) {
     await exec('whisper-cpp', [
-      '-m', '/opt/homebrew/share/whisper-cpp/models/ggml-base.en.bin',
+      '-m', '/opt/homebrew/share/whisper-cpp/models/ggml-medium.en.bin',
       '-f', audioPath,
       '-ovtt',
       '-of', outFile,
@@ -116,7 +116,7 @@ async function whisperTranscribe(videoPath, outputDir) {
   if (hasWhisper) {
     await exec('whisper', [
       audioPath,
-      '--model', 'base.en',
+      '--model', 'medium.en',
       '--output_format', 'vtt',
       '--output_dir', outputDir,
     ], { timeout: 300000 })
