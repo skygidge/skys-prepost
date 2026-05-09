@@ -40,10 +40,13 @@ app.get('/api/history', async (req, res) => {
   }
 })
 
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Not found' })
+})
+
 if (existsSync(distPath)) {
-  app.use(express.static(distPath))
-  app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api')) return next()
+  app.use(express.static(distPath, { dotfiles: 'deny' }))
+  app.get('*', (req, res) => {
     res.sendFile(join(distPath, 'index.html'))
   })
 }
