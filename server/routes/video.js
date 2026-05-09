@@ -7,7 +7,7 @@ import { PATHS } from '../config.js'
 const router = Router()
 
 router.get('/:id', async (req, res) => {
-  const filePath = resolve(PATHS.tmp, `${req.params.id}.mp4`)
+  const filePath = resolve(PATHS.tmp, req.params.id, 'video.mp4')
   if (!filePath.startsWith(resolve(PATHS.tmp))) {
     return res.status(400).json({ error: 'Invalid video ID' })
   }

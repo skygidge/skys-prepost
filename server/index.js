@@ -1,6 +1,6 @@
 import express from 'express'
 import cors from 'cors'
-import { readdir, stat, unlink } from 'fs/promises'
+import { readdir, stat, unlink, rm } from 'fs/promises'
 import { join } from 'path'
 import { PORT, PATHS } from './config.js'
 import * as config from './config.js'
@@ -30,7 +30,11 @@ async function cleanupTmp() {
       const filePath = join(PATHS.tmp, f)
       const s = await stat(filePath)
       if (now - s.mtimeMs > 24 * 60 * 60 * 1000) {
-        await unlink(filePath)
+        if (s.isDirectory()) {
+          await rm(filePath, { recursive: true, force: true })
+        } else {
+          await unlink(filePath)
+        }
         console.log(`Cleaned up: ${f}`)
       }
     }
