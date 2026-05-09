@@ -1,12 +1,21 @@
-import React, { useRef } from 'react'
+import React, { useRef, useState } from 'react'
 import { Back, HudBtn } from '../components/ui.jsx'
+
+const MAX_SIZE = 3 * 1024 * 1024 * 1024
 
 export default function CameraRollScreen({ go, SC, picked, setPicked }) {
   const fileRef = useRef(null)
+  const [sizeErr, setSizeErr] = useState(false)
 
   const handleFile = (e) => {
     const f = e.target.files?.[0]
-    if (f) setPicked(f)
+    if (!f) return
+    if (f.size > MAX_SIZE) {
+      setSizeErr(true)
+      return
+    }
+    setSizeErr(false)
+    setPicked(f)
   }
 
   return (
@@ -38,6 +47,12 @@ export default function CameraRollScreen({ go, SC, picked, setPicked }) {
           </>
         )}
       </button>
+
+      {sizeErr && (
+        <div className="error-box" style={{ marginTop: 12 }}>
+          File exceeds 3 GB limit. Choose a smaller video.
+        </div>
+      )}
 
       {picked && (
         <HudBtn kind="primary" style={{ marginTop: 16 }} onClick={() => go(SC.LOAD)}>

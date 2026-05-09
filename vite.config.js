@@ -10,14 +10,31 @@ export default defineConfig({
       manifest: {
         name: "Sky's PrePost",
         short_name: 'PrePost',
-        description: 'Insta360 video pre-post checklist tool',
-        theme_color: '#FFD200',
-        background_color: '#121211',
-        display: 'fullscreen',
+        description: 'Insta360 video review tool — verify sponsored content before it goes live',
+        start_url: '/',
+        scope: '/',
+        theme_color: '#03040a',
+        background_color: '#03040a',
+        display: 'standalone',
         orientation: 'portrait',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: { cacheName: 'google-fonts-css', expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: { cacheName: 'google-fonts-woff', expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
         ],
       },
     }),

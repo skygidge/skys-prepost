@@ -27,7 +27,13 @@ export default function NewCampaignScreen({ go, SC, setToast }) {
 
   const handleFile = (e) => {
     const f = e.target.files?.[0]
-    if (f) setFile(f)
+    if (!f) return
+    if (f.size > 500 * 1024 * 1024) {
+      setToast('ERROR: File exceeds 500 MB limit')
+      setTimeout(() => setToast(null), 3000)
+      return
+    }
+    setFile(f)
   }
 
   return (

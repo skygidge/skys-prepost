@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Kicker, ScoreRing } from '../components/ui.jsx'
+import { Kicker, ScoreRing, HudBtn } from '../components/ui.jsx'
 import { analyzeSSE, analyzeUpload } from '../api.js'
 
 const STEP_LABELS = [
@@ -84,8 +84,11 @@ export default function LoadingScreen({ go, SC, cam, url, picked, setResult }) {
         <div className="load-step">{step}</div>
 
         {error ? (
-          <div className="error-box" style={{ width: '100%' }}>
-            {error}
+          <div style={{ width: '100%', textAlign: 'center' }}>
+            <div className="error-box" style={{ width: '100%', marginBottom: 14 }}>
+              {error}
+            </div>
+            <HudBtn kind="ghost" onClick={() => go(SC.HOME)}>BACK TO HOME</HudBtn>
           </div>
         ) : (
           <>

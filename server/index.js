@@ -1,13 +1,18 @@
 import express from 'express'
 import cors from 'cors'
 import { readdir, stat, unlink, rm } from 'fs/promises'
-import { join } from 'path'
+import { join, dirname } from 'path'
+import { fileURLToPath } from 'url'
+import { existsSync } from 'fs'
 import { PORT, PATHS } from './config.js'
 import * as config from './config.js'
 import campaignsRouter from './routes/campaigns.js'
 import analyzeRouter from './routes/analyze.js'
 import videoRouter from './routes/video.js'
 import adminRouter from './routes/admin.js'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const distPath = join(__dirname, '../dist')
 
 const app = express()
 
@@ -34,6 +39,14 @@ app.get('/api/history', async (req, res) => {
     res.json([])
   }
 })
+
+if (existsSync(distPath)) {
+  app.use(express.static(distPath))
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next()
+    res.sendFile(join(distPath, 'index.html'))
+  })
+}
 
 async function cleanupTmp() {
   try {
