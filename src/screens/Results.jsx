@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react'
-import { Back, SecLabel, ScoreRing, TcButton, Pill, HudBtn, fmt } from '../components/ui.jsx'
+import { Back, SecLabel, ScoreRing, TcButton, Pill, HudBtn } from '../components/ui.jsx'
 
 function copyText(text) {
   return navigator.clipboard.writeText(text).catch(() => {})
@@ -7,6 +7,7 @@ function copyText(text) {
 
 export default function ResultsScreen({ go, SC, result }) {
   const [copied, setCopied] = useState({})
+  const [videoErr, setVideoErr] = useState(false)
   const videoRef = useRef(null)
 
   if (!result?.analysis) {
@@ -48,6 +49,7 @@ export default function ResultsScreen({ go, SC, result }) {
     if (tc == null) return null
     if (typeof tc === 'number') return tc
     const parts = String(tc).split(':')
+    if (parts.length === 3) return parseInt(parts[0]) * 3600 + parseInt(parts[1]) * 60 + parseFloat(parts[2])
     if (parts.length === 2) return parseInt(parts[0]) * 60 + parseFloat(parts[1])
     if (parts.length === 1) return parseFloat(parts[0])
     return null
@@ -63,7 +65,7 @@ export default function ResultsScreen({ go, SC, result }) {
       </div>
       <Pill kind={score >= 80 ? 'ok' : 'no'}>{result.campaignName || 'ANALYSIS'}</Pill>
 
-      {videoUrl && (
+      {videoUrl && !videoErr && (
         <div className="res-video-wrap">
           <video
             ref={videoRef}
@@ -72,6 +74,7 @@ export default function ResultsScreen({ go, SC, result }) {
             controls
             playsInline
             preload="metadata"
+            onError={() => setVideoErr(true)}
           />
         </div>
       )}
@@ -183,7 +186,7 @@ export default function ResultsScreen({ go, SC, result }) {
               <div key={i} className="res-neg-card">
                 <div className="res-neg-text">{n.description}</div>
                 {tc != null && <div style={{ marginBottom: 8 }}><TcButton tc={tc} onClick={seekTo} /></div>}
-                {n.severity && <span className={`res-severity res-sev-${n.severity}`}>{n.severity.toUpperCase()}</span>}
+                {n.severity && <span className={`res-severity res-sev-${n.severity}`}>{String(n.severity).toUpperCase()}</span>}
                 {n.feedback && (
                   <HudBtn kind="ghost" onClick={() => doCopy(`neg${i}`, n.feedback)} style={{ width: '100%', marginTop: 8 }}>
                     {copied[`neg${i}`] ? '✓ COPIED' : 'COPY FEEDBACK'}
