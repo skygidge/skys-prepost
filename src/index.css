@@ -1,0 +1,41 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg-gradient-start: #2F2E2B;
+  --bg-gradient-end: #121211;
+  --accent: #FFD200;
+  --text-primary: #F2F0EB;
+  --text-secondary: rgba(255, 255, 255, 0.55);
+  --text-muted: rgba(255, 255, 255, 0.28);
+  --pass: #34D399;
+  --fail: #FF4D4D;
+  --info: #60A5FA;
+  --products: #FBBF24;
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-border: 1px solid rgba(255, 255, 255, 0.07);
+  --font: 'Helvetica Neue', -apple-system, 'SF Pro Display', sans-serif;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  font-family: var(--font);
+  background: linear-gradient(160deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
