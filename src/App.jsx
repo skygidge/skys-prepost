@@ -9,6 +9,7 @@ import CameraRollScreen from './screens/CameraRoll.jsx'
 import LoadingScreen from './screens/Loading.jsx'
 import HistoryScreen from './screens/History.jsx'
 import AdminScreen from './screens/Admin.jsx'
+import ResultsScreen from './screens/Results.jsx'
 
 const SC = { HOME: 0, CAMP: 1, NEW: 2, SRC: 3, LINK: 4, ROLL: 5, LOAD: 6, RES: 7, HIST: 8, ADMIN: 9 }
 
@@ -40,7 +41,7 @@ function AboutOverlay({ onClose }) {
         </div>
         <a className="about-newsletter" href="https://arashivision.feishu.cn/wiki/PMxvwUl7miRpi3kkMWJcVhJin9b" target="_blank" rel="noopener noreferrer">
           <span className="about-nl-label">{'⚡'} READ</span>
-          <span className="about-nl-name">The Prompt Response</span>
+          <span className="about-nl-name">The Prompt Response AI速写</span>
         </a>
         <div className="about-pwr">POWERED BY CLAUDE {'·'} ANTHROPIC</div>
         <div className="about-foot">TAP ANYWHERE TO CLOSE</div>
@@ -87,7 +88,7 @@ export default function App() {
     [SC.LINK]: <LinkInputScreen go={go} SC={SC} url={url} setUrl={setUrl} />,
     [SC.ROLL]: <CameraRollScreen go={go} SC={SC} picked={picked} setPicked={setPicked} />,
     [SC.LOAD]: <LoadingScreen go={go} SC={SC} cam={cam} url={url} picked={picked} setResult={setResult} />,
-    [SC.RES]:  <PlaceholderResults go={go} SC={SC} result={result} />,
+    [SC.RES]:  <ResultsScreen go={go} SC={SC} result={result} />,
     [SC.HIST]: <HistoryScreen go={go} SC={SC} setResult={setResult} />,
     [SC.ADMIN]: <AdminScreen go={go} SC={SC} />,
   }
@@ -121,23 +122,5 @@ export default function App() {
         {about && <AboutOverlay onClose={() => setAbout(false)} />}
       </div>
     </>
-  )
-}
-
-function PlaceholderResults({ go, SC, result }) {
-  return (
-    <div className="screen">
-      <button className="back-btn" onClick={() => go(SC.HOME)}>
-        <span className="back-arrow" />
-        NEW CHECK
-      </button>
-      <h2 className="screen-h2">Report</h2>
-      <p className="screen-sub">Results will be built in Session 6</p>
-      {result?.analysis && (
-        <div style={{ padding: 16, background: 'var(--panel)', border: '1px solid var(--border)', fontFamily: 'var(--f-mono)', fontSize: 11, color: 'var(--mid)', whiteSpace: 'pre-wrap', maxHeight: 500, overflow: 'auto' }}>
-          {JSON.stringify(result.analysis, null, 2)}
-        </div>
-      )}
-    </div>
   )
 }

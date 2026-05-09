@@ -1,0 +1,233 @@
+import React, { useState, useRef } from 'react'
+import { Back, SecLabel, ScoreRing, TcButton, Pill, HudBtn, fmt } from '../components/ui.jsx'
+
+function copyText(text) {
+  return navigator.clipboard.writeText(text).catch(() => {})
+}
+
+export default function ResultsScreen({ go, SC, result }) {
+  const [copied, setCopied] = useState({})
+  const videoRef = useRef(null)
+
+  if (!result?.analysis) {
+    return (
+      <div className="screen">
+        <Back onClick={() => go(SC.HOME)} label="New Check" />
+        <h2 className="screen-h2">Report</h2>
+        <p className="screen-sub">No results to display</p>
+      </div>
+    )
+  }
+
+  const a = result.analysis
+  const sp = a.sponsorship_disclosure
+  const items = a.checklist || []
+  const passed = items.filter(c => c.status === 'pass').length
+  const score = items.length ? Math.round((passed / items.length) * 100) : 0
+  const missing = items.filter(c => c.status !== 'pass')
+  const tone = a.tone
+  const positives = a.bonus_positives || []
+  const negatives = a.negative_mentions || []
+  const products = a.products || []
+  const combined = a.combined_feedback
+
+  function doCopy(key, text) {
+    copyText(text)
+    setCopied(p => ({ ...p, [key]: true }))
+    setTimeout(() => setCopied(p => ({ ...p, [key]: false })), 2000)
+  }
+
+  function seekTo(seconds) {
+    if (videoRef.current) {
+      videoRef.current.currentTime = seconds
+      videoRef.current.play().catch(() => {})
+    }
+  }
+
+  function parseTC(tc) {
+    if (tc == null) return null
+    if (typeof tc === 'number') return tc
+    const parts = String(tc).split(':')
+    if (parts.length === 2) return parseInt(parts[0]) * 60 + parseFloat(parts[1])
+    if (parts.length === 1) return parseFloat(parts[0])
+    return null
+  }
+
+  const videoUrl = result.id ? `/api/video/${result.id}` : null
+
+  return (
+    <div className="screen res-screen">
+      <div className="res-top">
+        <Back onClick={() => go(SC.HOME)} label="New Check" />
+        <span className="res-label">REPORT</span>
+      </div>
+      <Pill kind={score >= 80 ? 'ok' : 'no'}>{result.campaignName || 'ANALYSIS'}</Pill>
+
+      {videoUrl && (
+        <div className="res-video-wrap">
+          <video
+            ref={videoRef}
+            className="res-video"
+            src={videoUrl}
+            controls
+            playsInline
+            preload="metadata"
+          />
+        </div>
+      )}
+
+      {sp && (
+        <div className={`res-disclosure ${sp.found ? 'is-pass' : 'is-fail'}`}>
+          <div className="res-disc-label">
+            {sp.found ? '⚖ LEGAL: DISCLOSURE FOUND' : '⚠ LEGAL: NO SPONSORSHIP DISCLOSURE'}
+          </div>
+          {sp.found ? (
+            <div className="res-disc-detail">
+              {sp.details}
+              {sp.timecode != null && (
+                <TcButton tc={parseTC(sp.timecode)} onClick={seekTo} />
+              )}
+            </div>
+          ) : (
+            <>
+              <p className="res-disc-msg">{sp.details || 'No FTC-required sponsorship disclosure found. This must be added before publishing.'}</p>
+              {sp.feedback && (
+                <HudBtn kind="ghost" onClick={() => doCopy('sp', sp.feedback)} style={{ width: '100%' }}>
+                  {copied.sp ? '✓ COPIED' : 'COPY DISCLOSURE REMINDER'}
+                </HudBtn>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="res-score-row">
+        <div className="res-ring-wrap">
+          <ScoreRing value={score} size={72} />
+          <div className="res-ring-val">{score}<span className="res-ring-pct">%</span></div>
+        </div>
+        <div className="res-score-info">
+          <div className="res-score-main">{passed}/{items.length} Passed</div>
+          <div className="res-score-sub">
+            {missing.length === 0 ? 'All points confirmed.' : `${missing.length} item${missing.length > 1 ? 's' : ''} need${missing.length === 1 ? 's' : ''} attention.`}
+          </div>
+        </div>
+      </div>
+
+      <SecLabel idx="01" title="Checklist" />
+      {items.map((item) => {
+        const pass = item.status === 'pass'
+        const tc = parseTC(item.timecode)
+        return (
+          <div key={item.id} className="res-check-item">
+            <div className="res-check-point">{item.point}</div>
+            <div className="res-check-badges">
+              <Pill kind={pass ? 'ok' : 'no'}>{pass ? '✓ PASS' : '✕ MISSING'}</Pill>
+              {tc != null && <TcButton tc={tc} onClick={seekTo} />}
+              {item.confidence && <span className="res-conf">{item.confidence}%</span>}
+              {item.required === false && <span className="res-optional">OPTIONAL</span>}
+            </div>
+            {item.evidence && (
+              <div className="res-evidence">{item.evidence}</div>
+            )}
+            {!pass && item.feedback && (
+              <div className="res-fb-box is-fail">
+                <p className="res-fb-msg">{item.feedback}</p>
+                <HudBtn kind="ghost" onClick={() => doCopy(item.id, item.feedback)} style={{ width: '100%' }}>
+                  {copied[item.id] ? '✓ COPIED' : 'COPY FEEDBACK'}
+                </HudBtn>
+              </div>
+            )}
+          </div>
+        )
+      })}
+
+      {tone && (
+        <>
+          <SecLabel idx="02" title="Tone & Sentiment" />
+          <div className="res-tone-card">
+            <div className="res-tone-overall">{tone.overall?.toUpperCase()}</div>
+            <p className="res-tone-sum">{tone.summary}</p>
+            {tone.highlights?.length > 0 && (
+              <div className="res-tone-highlights">
+                {tone.highlights.map((h, i) => (
+                  <div key={i} className="res-tone-hl">{h}</div>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {positives.length > 0 && (
+        <>
+          <div className="res-sub-label is-ok">+ BONUS POSITIVES</div>
+          {positives.map((p, i) => {
+            const tc = parseTC(p.timecode)
+            return (
+              <div key={i} className="res-pos-card">
+                <div className="res-pos-text">{p.description}</div>
+                {tc != null && <TcButton tc={tc} onClick={seekTo} />}
+              </div>
+            )
+          })}
+        </>
+      )}
+
+      {negatives.length > 0 && (
+        <>
+          <div className="res-sub-label is-no">{'⚠'} NEGATIVE PRODUCT MENTIONS</div>
+          {negatives.map((n, i) => {
+            const tc = parseTC(n.timecode)
+            return (
+              <div key={i} className="res-neg-card">
+                <div className="res-neg-text">{n.description}</div>
+                {tc != null && <div style={{ marginBottom: 8 }}><TcButton tc={tc} onClick={seekTo} /></div>}
+                {n.severity && <span className={`res-severity res-sev-${n.severity}`}>{n.severity.toUpperCase()}</span>}
+                {n.feedback && (
+                  <HudBtn kind="ghost" onClick={() => doCopy(`neg${i}`, n.feedback)} style={{ width: '100%', marginTop: 8 }}>
+                    {copied[`neg${i}`] ? '✓ COPIED' : 'COPY FEEDBACK'}
+                  </HudBtn>
+                )}
+              </div>
+            )
+          })}
+        </>
+      )}
+
+      {products.length > 0 && (
+        <>
+          <SecLabel idx="03" title="Products Mentioned" />
+          <div className="res-products">
+            {products.map((p, i) => {
+              const tc = parseTC(p.timecode)
+              return (
+                <div key={i} className="res-prod-row">
+                  <div className="res-prod-info">
+                    <div className="res-prod-name">{p.name}</div>
+                    <div className="res-prod-type">{[p.verbal && 'Verbal', p.visual && 'Visual'].filter(Boolean).join(' + ') || '—'}</div>
+                  </div>
+                  {tc != null && <TcButton tc={tc} onClick={seekTo} />}
+                </div>
+              )
+            })}
+          </div>
+        </>
+      )}
+
+      {combined && (
+        <>
+          <div className="res-sub-label is-mid">SEND FEEDBACK</div>
+          <div className="res-combined">
+            <p className="res-combined-msg">{combined}</p>
+            <HudBtn kind="primary" onClick={() => doCopy('all', combined)} style={{ width: '100%' }}>
+              {copied.all ? '✓ COPIED' : 'COPY ALL FEEDBACK'}
+            </HudBtn>
+          </div>
+        </>
+      )}
+
+      <div style={{ height: 30 }} />
+    </div>
+  )
+}

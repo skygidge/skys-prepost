@@ -22,8 +22,10 @@ export default function HistoryScreen({ go, SC, setResult }) {
         </div>
       )}
       {history.map((h, i) => {
-        const score = h.analysis?.score ?? 0
-        const issues = (h.analysis?.checklist || []).filter(c => !c.pass).length
+        const cl = h.analysis?.checklist || []
+        const passed = cl.filter(c => c.status === 'pass').length
+        const score = cl.length ? Math.round((passed / cl.length) * 100) : 0
+        const issues = cl.filter(c => c.status !== 'pass').length
         const col = score >= 80 ? 'var(--ok)' : score >= 50 ? 'var(--ice)' : 'var(--no)'
         const date = h.timestamp ? new Date(h.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''
         return (
