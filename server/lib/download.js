@@ -1,4 +1,153 @@
-// Session 2: URL detection + yt-dlp/drive/dropbox download logic
+import { execFile } from 'child_process'
+import { createWriteStream } from 'fs'
+import { stat, unlink } from 'fs/promises'
+import { join } from 'path'
+import { randomUUID } from 'crypto'
+import { pipeline } from 'stream/promises'
+
+const MAX_DOWNLOAD_SIZE = 500 * 1024 * 1024
+const MAX_CONCURRENT = 2
+let activeDownloads = 0
+
+export function detectSource(url) {
+  try {
+    const u = new URL(url)
+    if (u.hostname.match(/^(www\.)?(youtube\.com|youtu\.be|m\.youtube\.com)$/)) return 'youtube'
+    if (u.hostname.match(/^(drive|docs)\.google\.com$/)) return 'drive'
+    if (u.hostname.match(/^(www\.)?dropbox\.com$/)) return 'dropbox'
+    return 'raw'
+  } catch {
+    return null
+  }
+}
+
+function assertSafeUrl(url) {
+  const u = new URL(url)
+  if (u.protocol === 'file:') throw new Error('file:// URLs are not allowed')
+  const hostname = u.hostname.toLowerCase()
+  if (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '[::1]' ||
+    hostname === '0.0.0.0' ||
+    hostname.startsWith('10.') ||
+    hostname.startsWith('192.168.') ||
+    hostname.startsWith('169.254.') ||
+    hostname.match(/^172\.(1[6-9]|2\d|3[01])\./)
+  ) {
+    throw new Error('Downloads from private/internal networks are not allowed')
+  }
+}
+
+function exec(cmd, args) {
+  return new Promise((resolve, reject) => {
+    execFile(cmd, args, { maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+      if (err) {
+        err.stderr = stderr
+        return reject(err)
+      }
+      resolve({ stdout: stdout.trim(), stderr: stderr.trim() })
+    })
+  })
+}
+
+async function downloadYouTube(url, destDir) {
+  const id = randomUUID()
+  const outPath = join(destDir, `${id}.mp4`)
+  await exec('yt-dlp', [
+    '--cookies-from-browser', 'chrome',
+    '--remote-components', 'ejs:github',
+    '-f', 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
+    '--merge-output-format', 'mp4',
+    '-o', outPath,
+    '--no-playlist',
+    '--max-filesize', '500m',
+    url,
+  ])
+  await stat(outPath)
+  return { id, path: outPath }
+}
+
+async function downloadDrive(url, destDir) {
+  const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/)
+  if (!match) throw new Error('Could not extract Google Drive file ID from URL')
+  const fileId = match[1]
+
+  const id = randomUUID()
+  const outPath = join(destDir, `${id}.mp4`)
+
+  // Try yt-dlp first — it handles Drive's confirmation pages properly
+  try {
+    await exec('yt-dlp', [
+      '-o', outPath,
+      `https://drive.google.com/uc?export=download&id=${fileId}`,
+    ])
+    await stat(outPath)
+    return { id, path: outPath }
+  } catch {
+    // Fall back to direct download for small files
+    const directUrl = `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`
+    const res = await fetch(directUrl, { redirect: 'follow' })
+    if (!res.ok) throw new Error(`Drive download failed: ${res.status}`)
+    const contentType = res.headers.get('content-type') || ''
+    if (contentType.includes('text/html')) {
+      throw new Error('Google Drive returned a confirmation page — file may be too large for direct download')
+    }
+    checkContentLength(res)
+    await pipeline(res.body, createWriteStream(outPath))
+    await stat(outPath)
+    return { id, path: outPath }
+  }
+}
+
+async function downloadDropbox(url, destDir) {
+  const u = new URL(url)
+  u.searchParams.set('dl', '1')
+  return downloadFetch(u.toString(), destDir)
+}
+
+function checkContentLength(res) {
+  const contentLength = parseInt(res.headers.get('content-length'), 10)
+  if (contentLength && contentLength > MAX_DOWNLOAD_SIZE) {
+    throw new Error(`File too large: ${Math.round(contentLength / 1024 / 1024)}MB exceeds 500MB limit`)
+  }
+}
+
+async function downloadFetch(url, destDir) {
+  assertSafeUrl(url)
+  const id = randomUUID()
+  const outPath = join(destDir, `${id}.mp4`)
+  const res = await fetch(url, { redirect: 'follow' })
+  if (!res.ok) throw new Error(`Download failed: ${res.status} ${res.statusText}`)
+  checkContentLength(res)
+  await pipeline(res.body, createWriteStream(outPath))
+  const fileStat = await stat(outPath)
+  if (fileStat.size > MAX_DOWNLOAD_SIZE) {
+    await unlink(outPath)
+    throw new Error('Downloaded file exceeds 500MB limit')
+  }
+  return { id, path: outPath }
+}
+
+const downloaders = {
+  youtube: downloadYouTube,
+  drive: downloadDrive,
+  dropbox: downloadDropbox,
+  raw: downloadFetch,
+}
+
 export async function downloadVideo(url, destDir) {
-  throw new Error('Not yet implemented — Session 2')
+  if (activeDownloads >= MAX_CONCURRENT) {
+    throw new Error('Too many downloads in progress — try again shortly')
+  }
+  const source = detectSource(url)
+  if (!source) throw new Error('Invalid URL')
+  activeDownloads++
+  try {
+    const downloader = downloaders[source]
+    const result = await downloader(url, destDir)
+    return { ...result, source }
+  } finally {
+    activeDownloads--
+  }
 }

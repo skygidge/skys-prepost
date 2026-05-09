@@ -17,7 +17,10 @@ router.get('/:id', async (req, res) => {
     if (range) {
       const [startStr, endStr] = range.replace(/bytes=/, '').split('-')
       const start = parseInt(startStr, 10)
-      const end = endStr ? parseInt(endStr, 10) : fileStat.size - 1
+      if (isNaN(start) || start < 0 || start >= fileStat.size) {
+        return res.status(416).set('Content-Range', `bytes */${fileStat.size}`).end()
+      }
+      const end = endStr ? Math.min(parseInt(endStr, 10), fileStat.size - 1) : fileStat.size - 1
       const chunkSize = end - start + 1
       res.writeHead(206, {
         'Content-Range': `bytes ${start}-${end}/${fileStat.size}`,
@@ -29,6 +32,7 @@ router.get('/:id', async (req, res) => {
     } else {
       res.writeHead(200, {
         'Content-Length': fileStat.size,
+        'Accept-Ranges': 'bytes',
         'Content-Type': 'video/mp4',
       })
       createReadStream(filePath).pipe(res)
