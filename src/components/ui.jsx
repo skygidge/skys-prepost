@@ -51,7 +51,7 @@ export function TopBar({ onAbout, onAdmin, page }) {
   return (
     <div className="topbar">
       <span className="tb-time">9:41</span>
-      <span className="tb-id">{page || 'PREPOST'} // v1.0</span>
+      <span className="tb-id">{page || 'PREPOST'} // v1.0 · BETA</span>
       <button className="tb-about"
         onClick={() => { if (timerRef.current === 'fired') return; onAbout() }}
         onTouchStart={() => { timerRef.current = setTimeout(() => { timerRef.current = 'fired'; onAdmin?.() }, 5000) }}
