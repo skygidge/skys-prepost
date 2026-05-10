@@ -97,6 +97,7 @@ export default function App() {
     <>
       <div className="sys-overlay" />
       <div className="scanline-layer" />
+      <div className="scan-distortion" />
 
       <div className="app-shell">
         <TopBar onAbout={() => setAbout(true)} onAdmin={() => go(SC.ADMIN)} page={PAGE_LABELS[scr]} />

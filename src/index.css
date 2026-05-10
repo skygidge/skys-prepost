@@ -85,12 +85,27 @@ button { font-family: inherit; }
   background: linear-gradient(
     to bottom,
     transparent 0%,
-    rgba(120,200,255,0.04) 30%,
-    rgba(168,216,255,0.09) 50%,
-    rgba(120,200,255,0.04) 70%,
+    rgba(120,200,255,0.006) 30%,
+    rgba(168,216,255,0.012) 50%,
+    rgba(120,200,255,0.006) 70%,
     transparent 100%
   );
-  filter: blur(1px);
+  animation: scan-sweep 9s linear infinite;
+}
+.scan-distortion {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 949;
+  overflow: hidden;
+}
+.scan-distortion::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 140px;
+  backdrop-filter: blur(0.5px);
+  -webkit-backdrop-filter: blur(0.5px);
   animation: scan-sweep 9s linear infinite;
 }
 @keyframes scan-sweep {
@@ -127,6 +142,13 @@ button { font-family: inherit; }
   35%  { opacity: 0.85; box-shadow: 0 0 4px rgba(255,255,255,0.85), 0 0 10px rgba(180,225,255,0.7), 0 0 22px rgba(120,200,255,0.4); }
   85%  { opacity: 0.06; box-shadow: none; }
   100% { opacity: 0.10; box-shadow: none; }
+}
+
+@keyframes breathe-bug {
+  0%   { opacity: 0.25; box-shadow: none; }
+  35%  { opacity: 0.85; box-shadow: 0 0 4px rgba(120,200,255,0.6), 0 0 12px rgba(120,200,255,0.3); }
+  85%  { opacity: 0.25; box-shadow: none; }
+  100% { opacity: 0.25; box-shadow: none; }
 }
 
 /* LOGO GLOW */
@@ -1280,23 +1302,36 @@ button { font-family: inherit; }
 /* BUG REPORT */
 .bug-btn {
   position: fixed;
-  bottom: 80px;
-  right: 18px;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  color: var(--mid);
+  bottom: 68px;
+  right: 14px;
+  height: 32px;
+  padding: 0 12px 0 8px;
+  border-radius: 16px;
+  background: rgba(10,13,24,0.92);
+  border: 1px solid rgba(120,200,255,0.18);
+  color: var(--ice);
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
   cursor: pointer;
   z-index: 50;
-  animation: breathe-dot 9s ease-in-out infinite;
-  transition: color 0.3s, border-color 0.3s;
+  animation: breathe-bug 9s ease-in-out infinite;
+  transition: color 0.3s, border-color 0.3s, box-shadow 0.3s;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 0 12px rgba(120,200,255,0.06);
 }
-.bug-btn:hover { color: var(--ice); border-color: var(--ice); }
+.bug-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+.bug-label {
+  font: 700 8px/1 var(--f-mono);
+  letter-spacing: .12em;
+  white-space: nowrap;
+}
+.bug-btn:hover {
+  color: var(--ice-soft);
+  border-color: rgba(120,200,255,0.35);
+  box-shadow: 0 0 16px rgba(120,200,255,0.15);
+}
 .bug-overlay {
   position: fixed;
   inset: 0;

@@ -4,10 +4,19 @@ import { submitBugReport } from '../api.js'
 
 function BugIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M8 2l1.88 1.88M14.12 3.88L16 2M9 7.13v-1a3.003 3.003 0 116 0v1" />
-      <path d="M12 20c-3.3 0-6-2.7-6-6v-3a6 6 0 0112 0v3c0 3.3-2.7 6-6 6z" />
-      <path d="M12 20v-9M6.53 9C4.6 8.8 3 7.1 3 5M6 13H2M6 17l-4 1M17.47 9c1.93-.2 3.53-1.9 3.53-4M18 13h4M18 17l4 1" />
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      {/* antennae — sharp angled */}
+      <path d="M8 2l2 2M16 2l-2 2" strokeLinecap="square" />
+      {/* head */}
+      <rect x="9" y="4" width="6" height="3" rx="1" />
+      {/* body — hexagonal/angular shell */}
+      <path d="M7 9h10l1 4v3l-1 3H7l-1-3v-3l1-4z" strokeLinejoin="miter" />
+      {/* center line — circuit trace */}
+      <line x1="12" y1="9" x2="12" y2="19" strokeDasharray="2 1.5" />
+      {/* cross traces */}
+      <line x1="7" y1="13" x2="17" y2="13" strokeDasharray="2 1.5" opacity="0.6" />
+      {/* legs — straight, digital */}
+      <path d="M6 10H3M6 14H2M6 17H3M18 10h3M18 14h4M18 17h3" strokeLinecap="square" strokeWidth="1.5" />
     </svg>
   )
 }
@@ -83,7 +92,7 @@ export default function HomeScreen({ go, SC }) {
         <GlowLogo size="lg" />
         <div className="home-title-block">
           <span className="home-role">Video Review System</span>
-          <span className="home-version">v1.0</span>
+          <span className="home-version">v1.0 · BETA</span>
         </div>
         <p className="home-bio">
           Verify sponsored content hits every required marketing point — <strong>before it goes live.</strong>
@@ -111,6 +120,7 @@ export default function HomeScreen({ go, SC }) {
 
       <button className="bug-btn" onClick={() => setBugOpen(true)} aria-label="Report bug">
         <BugIcon />
+        <span className="bug-label">REPORT BUG</span>
       </button>
 
       {bugOpen && <BugModal onClose={() => setBugOpen(false)} />}
