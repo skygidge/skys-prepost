@@ -131,11 +131,13 @@ ${brief.trim()}`
       id,
       name: name.trim(),
       description: typeof parsed.description === 'string' ? parsed.description : '',
-      checklist: checklist.map(c => ({
-        item: String(c.item || ''),
+      checklist: checklist.map((c, i) => ({
+        id: i + 1,
+        point: String(c.item || c.point || ''),
+        item: String(c.item || c.point || ''),
         required: Boolean(c.required),
         suggested_placement: String(c.suggested_placement || ''),
-      })).filter(c => c.item),
+      })).filter(c => c.point),
     }
 
     const filePath = safeCampaignPath(id)

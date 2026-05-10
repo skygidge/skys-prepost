@@ -208,7 +208,7 @@ export default function ResultsScreen({ go, SC, result }) {
                 <div key={i} className="res-prod-row">
                   <div className="res-prod-info">
                     <div className="res-prod-name">{p.name}</div>
-                    <div className="res-prod-type">{[p.verbal && 'Verbal', p.visual && 'Visual'].filter(Boolean).join(' + ') || '—'}</div>
+                    <div className="res-prod-type">{p.type ? p.type.charAt(0).toUpperCase() + p.type.slice(1) : [p.verbal && 'Verbal', p.visual && 'Visual'].filter(Boolean).join(' + ') || '—'}</div>
                   </div>
                   {tc != null && <TcButton tc={tc} onClick={seekTo} />}
                 </div>

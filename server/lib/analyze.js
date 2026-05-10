@@ -5,8 +5,8 @@ import { ANTHROPIC_API_KEY } from '../config.js'
 const MAX_FRAMES = 20
 
 function buildPrompt(campaign, transcript) {
-  const checklistText = campaign.items
-    .map(item => `  ${item.id}. [${item.required ? 'REQUIRED' : 'OPTIONAL'}] ${item.point} (suggested: ${item.suggested_placement})`)
+  const checklistText = (campaign.checklist || campaign.items || [])
+    .map((item, i) => `  ${item.id || i + 1}. [${item.required ? 'REQUIRED' : 'OPTIONAL'}] ${item.point || item.item} (suggested: ${item.suggested_placement || 'any'})`)
     .join('\n')
 
   return `You are a sponsorship video compliance analyst for Insta360. Analyze this video against the campaign checklist and return a structured JSON report.
