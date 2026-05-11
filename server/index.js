@@ -118,14 +118,12 @@ async function seedCampaigns() {
   if (!existsSync(seedDir)) return
   try {
     await mkdir(PATHS.campaigns, { recursive: true })
-    const existing = await readdir(PATHS.campaigns).catch(() => [])
-    const hasJson = existing.some(f => f.endsWith('.json'))
-    if (hasJson) return // campaigns already exist, skip seeding
-
+    const existing = new Set((await readdir(PATHS.campaigns).catch(() => [])))
     const seeds = await readdir(seedDir)
     let count = 0
     for (const f of seeds) {
       if (!f.endsWith('.json')) continue
+      if (existing.has(f)) continue // don't overwrite existing
       await copyFile(join(seedDir, f), join(PATHS.campaigns, f))
       count++
     }
