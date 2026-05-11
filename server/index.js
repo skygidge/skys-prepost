@@ -4,6 +4,8 @@ import { readdir, stat, unlink, rm, copyFile, mkdir } from 'fs/promises'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import { existsSync } from 'fs'
+import { createHmac, timingSafeEqual } from 'crypto'
+import { execFile } from 'child_process'
 import { PORT, PATHS } from './config.js'
 import * as config from './config.js'
 import campaignsRouter from './routes/campaigns.js'
@@ -15,6 +17,45 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const distPath = join(__dirname, '../dist')
 
 const app = express()
+
+// Deploy webhook — needs raw body for HMAC verification, must be before express.json()
+const DEPLOY_SECRET = process.env.DEPLOY_WEBHOOK_SECRET
+app.post('/api/deploy', express.raw({ type: '*/*' }), async (req, res) => {
+  if (!DEPLOY_SECRET) return res.status(501).json({ error: 'Webhook not configured' })
+
+  const sig = req.headers['x-hub-signature-256']
+  if (!sig) return res.status(401).json({ error: 'Missing signature' })
+
+  const expected = 'sha256=' + createHmac('sha256', DEPLOY_SECRET).update(req.body).digest('hex')
+  try {
+    if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+      return res.status(401).json({ error: 'Invalid signature' })
+    }
+  } catch {
+    return res.status(401).json({ error: 'Invalid signature' })
+  }
+
+  console.log('[deploy] Webhook received — pulling and rebuilding...')
+  res.json({ ok: true, message: 'Deploy started' })
+
+  const projectRoot = join(__dirname, '..')
+  const run = (cmd, args) => new Promise((resolve, reject) => {
+    execFile(cmd, args, { cwd: projectRoot, timeout: 120000 }, (err, stdout, stderr) => {
+      if (err) { console.error(`[deploy] ${cmd} failed:`, stderr || err.message); return reject(err) }
+      if (stdout.trim()) console.log(`[deploy] ${cmd}:`, stdout.trim())
+      resolve()
+    })
+  })
+
+  try {
+    await run('git', ['pull', 'origin', 'main'])
+    await run('npm', ['run', 'build'])
+    console.log('[deploy] Build complete — restarting server...')
+    setTimeout(() => process.exit(0), 500) // launchd KeepAlive restarts us
+  } catch (err) {
+    console.error('[deploy] Deploy failed:', err.message)
+  }
+})
 
 app.use(cors())
 app.use(express.json())
