@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.skysprepost.server</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/insta360macstudio/opt/node/bin/node</string>
+        <string>/Users/insta360macstudio/skys-prepost/server/index.js</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/insta360macstudio/skys-prepost</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+        <key>NODE_ENV</key>
+        <string>production</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/Users/insta360macstudio/skys-prepost/logs/server.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/insta360macstudio/skys-prepost/logs/server.err</string>
+</dict>
+</plist>
