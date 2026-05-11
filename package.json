@@ -21,6 +21,7 @@
     "react-dom": "^19.2.6"
   },
   "devDependencies": {
+    "@fontsource/chakra-petch": "^5.2.7",
     "@vitejs/plugin-react": "^4.3.1",
     "canvas": "^3.2.3",
     "concurrently": "^9.1.2",

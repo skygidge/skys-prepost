@@ -33,7 +33,14 @@ export const PATHS = {
   tmp: join(__dirname, 'tmp'),
   campaigns: join(__dirname, '../campaigns'),
   history: join(__dirname, '../data/history.json'),
+  apiUsage: join(__dirname, '../data/api-usage.json'),
   data: join(__dirname, '../data'),
+}
+
+// Claude Sonnet pricing (per million tokens)
+export const API_PRICING = {
+  inputPerMTok: 3,
+  outputPerMTok: 15,
 }
 
 export const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY

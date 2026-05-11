@@ -1,10 +1,11 @@
 import { Router } from 'express'
 import { readdir, stat, readFile, writeFile, mkdir } from 'fs/promises'
-import { join } from 'path'
+import { join, resolve } from 'path'
 import { execFile } from 'child_process'
 import multer from 'multer'
 import { PATHS, ENABLED, setEnabled } from '../config.js'
 import { getPipelineStats } from './analyze.js'
+import { getUsageStats } from '../lib/usage.js'
 
 const router = Router()
 
@@ -43,7 +44,7 @@ async function getDiskUsage(dir) {
 const bugsPath = join(PATHS.data, 'bugs.json')
 
 router.get('/status', async (_req, res) => {
-  const [pipeline, disk, historyCount, bugCount, ytdlp, ffmpeg, whisper] = await Promise.all([
+  const [pipeline, disk, historyCount, bugCount, ytdlp, ffmpeg, whisper, apiUsage] = await Promise.all([
     Promise.resolve(getPipelineStats()),
     getDiskUsage(PATHS.tmp),
     readFile(PATHS.history, 'utf8').then(r => JSON.parse(r).length).catch(() => 0),
@@ -51,6 +52,7 @@ router.get('/status', async (_req, res) => {
     getVersion('yt-dlp', ['--version']),
     getVersion('ffmpeg', ['-version']),
     getVersion('whisper-cli', ['--help']).then(v => v || getVersion('whisper-cpp', ['--help'])),
+    getUsageStats(),
   ])
 
   res.json({
@@ -63,6 +65,7 @@ router.get('/status', async (_req, res) => {
     },
     historyCount,
     bugCount,
+    apiUsage,
     deps: {
       'yt-dlp': ytdlp || 'not found',
       ffmpeg: ffmpeg ? ffmpeg.match(/version\s+(\S+)/)?.[1] || ffmpeg : 'not found',
@@ -79,6 +82,94 @@ router.post('/toggle', (req, res) => {
   setEnabled(enabled)
   res.json({ enabled: ENABLED })
 })
+
+// ── Media browser ──
+
+router.get('/media', async (_req, res) => {
+  try {
+    const entries = await readdir(PATHS.tmp)
+    const media = []
+    const now = Date.now()
+    const RETENTION_MS = 7 * 24 * 60 * 60 * 1000
+
+    for (const entry of entries) {
+      const dirPath = join(PATHS.tmp, entry)
+      try {
+        const s = await stat(dirPath)
+        if (!s.isDirectory()) continue
+
+        const videoPath = join(dirPath, 'video.mp4')
+        let videoSize = 0
+        let created = s.birthtimeMs || s.mtimeMs
+        try {
+          const vs = await stat(videoPath)
+          videoSize = vs.size
+          created = vs.birthtimeMs || vs.mtimeMs
+        } catch { /* no video file */ }
+
+        // Count frames
+        let frameCount = 0
+        let firstFrame = null
+        const framesDir = join(dirPath, 'frames')
+        try {
+          const frames = await readdir(framesDir)
+          const jpgs = frames.filter(f => f.endsWith('.jpg') || f.endsWith('.jpeg') || f.endsWith('.png')).sort()
+          frameCount = jpgs.length
+          if (jpgs.length > 0) firstFrame = jpgs[0]
+        } catch { /* no frames dir */ }
+
+        if (videoSize === 0 && frameCount === 0) continue
+
+        const expiresMs = (created + RETENTION_MS) - now
+        const expiresD = Math.floor(expiresMs / (24 * 60 * 60 * 1000))
+        const expiresH = Math.floor((expiresMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000))
+
+        media.push({
+          id: entry,
+          created: new Date(created).toISOString(),
+          videoSize,
+          frameCount,
+          firstFrame: firstFrame ? `/api/admin/media/${entry}/frames/${firstFrame}` : null,
+          expiresIn: expiresMs > 0 ? `${expiresD}d ${expiresH}h` : 'expired',
+        })
+      } catch { /* skip */ }
+    }
+
+    media.sort((a, b) => new Date(b.created) - new Date(a.created))
+    res.json(media)
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to list media' })
+  }
+})
+
+router.get('/media/:id/:subdir/:file', (req, res) => {
+  const { id, subdir, file } = req.params
+  // Path traversal protection
+  if (id.includes('..') || subdir.includes('..') || file.includes('..')) {
+    return res.status(400).json({ error: 'Invalid path' })
+  }
+  const filePath = resolve(PATHS.tmp, id, subdir, file)
+  if (!filePath.startsWith(resolve(PATHS.tmp))) {
+    return res.status(400).json({ error: 'Invalid path' })
+  }
+  res.sendFile(filePath, (err) => {
+    if (err) res.status(404).json({ error: 'File not found' })
+  })
+})
+
+router.get('/media/:id/video', (req, res) => {
+  const { id } = req.params
+  if (id.includes('..')) return res.status(400).json({ error: 'Invalid path' })
+  const filePath = resolve(PATHS.tmp, id, 'video.mp4')
+  if (!filePath.startsWith(resolve(PATHS.tmp))) {
+    return res.status(400).json({ error: 'Invalid path' })
+  }
+  res.sendFile(filePath, (err) => {
+    if (err) res.status(404).json({ error: 'File not found' })
+  })
+})
+
+// ── Bug reports ──
 
 const bugsDir = join(PATHS.data, 'bugs')
 const bugUpload = multer({

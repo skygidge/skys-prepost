@@ -167,5 +167,9 @@ export async function analyzeWithClaude({ frames, transcript, campaign }) {
     throw new Error('Claude did not return valid JSON')
   }
 
-  return JSON.parse(cleaned.slice(start, end + 1))
+  const analysis = JSON.parse(cleaned.slice(start, end + 1))
+  return {
+    analysis,
+    usage: response.usage || null,
+  }
 }

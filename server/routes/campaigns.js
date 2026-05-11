@@ -4,6 +4,7 @@ import { join, resolve } from 'path'
 import multer from 'multer'
 import Anthropic from '@anthropic-ai/sdk'
 import { PATHS, ANTHROPIC_API_KEY, CLAUDE_MODEL } from '../config.js'
+import { logApiUsage } from '../lib/usage.js'
 
 const router = Router()
 const upload = multer({ limits: { fileSize: 500 * 1024 * 1024 } })
@@ -108,6 +109,8 @@ Brief:
 ${brief.trim()}`
       }],
     })
+
+    logApiUsage({ type: 'campaign', usage: msg.usage })
 
     const text = msg.content[0]?.text || ''
     const jsonStart = text.indexOf('{')

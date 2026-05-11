@@ -3,9 +3,9 @@ import { Back, Kicker, CornerBrackets } from '../components/ui.jsx'
 
 const BASE = '/api'
 
-function StatCard({ label, value, sub }) {
+function StatCard({ label, value, sub, accent }) {
   return (
-    <div className="admin-card">
+    <div className={`admin-card${accent ? ` accent-${accent}` : ''}`}>
       <CornerBrackets />
       <div className="admin-card-label">{label}</div>
       <div className="admin-card-value">{value}</div>
@@ -14,10 +14,37 @@ function StatCard({ label, value, sub }) {
   )
 }
 
+function formatBytes(bytes) {
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`
+  if (bytes >= 1024 * 1024) return `${Math.round(bytes / (1024 * 1024))} MB`
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${bytes} B`
+}
+
+function formatTokens(n) {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
+  return String(n)
+}
+
+function timeAgo(iso) {
+  const ms = Date.now() - new Date(iso).getTime()
+  const mins = Math.floor(ms / 60000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  const days = Math.floor(hrs / 24)
+  return `${days}d ago`
+}
+
 export default function AdminScreen({ go, SC }) {
   const [status, setStatus] = useState(null)
+  const [media, setMedia] = useState([])
   const [loading, setLoading] = useState(true)
   const [toggling, setToggling] = useState(false)
+  const [expandedMedia, setExpandedMedia] = useState(null)
+  const [mediaFrames, setMediaFrames] = useState({})
 
   async function fetchStatus() {
     try {
@@ -27,7 +54,17 @@ export default function AdminScreen({ go, SC }) {
     setLoading(false)
   }
 
-  useEffect(() => { fetchStatus() }, [])
+  async function fetchMedia() {
+    try {
+      const res = await fetch(`${BASE}/admin/media`)
+      if (res.ok) setMedia(await res.json())
+    } catch { /* */ }
+  }
+
+  useEffect(() => {
+    fetchStatus()
+    fetchMedia()
+  }, [])
 
   const [toggleErr, setToggleErr] = useState(null)
 
@@ -53,6 +90,11 @@ export default function AdminScreen({ go, SC }) {
     setToggling(false)
   }
 
+  function handleRefresh() {
+    fetchStatus()
+    fetchMedia()
+  }
+
   if (loading) {
     return (
       <div className="screen">
@@ -72,6 +114,8 @@ export default function AdminScreen({ go, SC }) {
       </div>
     )
   }
+
+  const usage = status.apiUsage || {}
 
   return (
     <div className="screen admin-screen">
@@ -107,6 +151,7 @@ export default function AdminScreen({ go, SC }) {
         />
       </div>
 
+      {/* Kill Switch */}
       <div className="admin-section">
         <div className="sec-label">
           <span className="sec-index">01</span>
@@ -125,6 +170,7 @@ export default function AdminScreen({ go, SC }) {
         {toggleErr && <div className="error-box" style={{ marginTop: 10 }}>{toggleErr}</div>}
       </div>
 
+      {/* Dependencies */}
       <div className="admin-section">
         <div className="sec-label">
           <span className="sec-index">02</span>
@@ -143,7 +189,103 @@ export default function AdminScreen({ go, SC }) {
         </div>
       </div>
 
-      <button className="admin-refresh" onClick={fetchStatus}>
+      {/* API Usage */}
+      <div className="admin-section">
+        <div className="sec-label">
+          <span className="sec-index">03</span>
+          <span className="sec-title">API Usage</span>
+          <div className="sec-rule" />
+        </div>
+        <div className="admin-grid">
+          <StatCard
+            label="TOTAL COST"
+            value={`$${(usage.totalCostUsd || 0).toFixed(2)}`}
+            sub={`${usage.totalCalls || 0} calls`}
+            accent="gold"
+          />
+          <StatCard
+            label="LAST 7 DAYS"
+            value={`$${(usage.last7Days?.costUsd || 0).toFixed(2)}`}
+            sub={`${usage.last7Days?.calls || 0} calls`}
+          />
+          <StatCard
+            label="INPUT TOKENS"
+            value={formatTokens(usage.totalInputTokens || 0)}
+            sub="total"
+          />
+          <StatCard
+            label="OUTPUT TOKENS"
+            value={formatTokens(usage.totalOutputTokens || 0)}
+            sub="total"
+          />
+        </div>
+        {usage.lastCall && (
+          <div className="admin-usage-meta">
+            Last API call: {timeAgo(usage.lastCall)}
+          </div>
+        )}
+      </div>
+
+      {/* Media Browser */}
+      <div className="admin-section">
+        <div className="sec-label">
+          <span className="sec-index">04</span>
+          <span className="sec-title">Recent Uploads</span>
+          <div className="sec-rule" />
+        </div>
+        {media.length === 0 ? (
+          <div className="admin-empty">No uploads in the last 7 days</div>
+        ) : (
+          <div className="media-list">
+            {media.map(item => (
+              <div key={item.id} className="media-item">
+                <button
+                  className={`media-row${expandedMedia === item.id ? ' is-expanded' : ''}`}
+                  onClick={() => setExpandedMedia(expandedMedia === item.id ? null : item.id)}
+                >
+                  <div className="media-thumb">
+                    {item.firstFrame ? (
+                      <img src={item.firstFrame} alt="" className="media-thumb-img" />
+                    ) : (
+                      <div className="media-thumb-empty">{'▶'}</div>
+                    )}
+                  </div>
+                  <div className="media-info">
+                    <div className="media-id">{item.id.slice(0, 8)}</div>
+                    <div className="media-meta">
+                      {item.videoSize > 0 && <span>{formatBytes(item.videoSize)}</span>}
+                      {item.frameCount > 0 && <span>{item.frameCount} frames</span>}
+                      <span>{timeAgo(item.created)}</span>
+                    </div>
+                  </div>
+                  <div className={`media-expiry${item.expiresIn === 'expired' ? ' is-expired' : ''}`}>
+                    {item.expiresIn}
+                  </div>
+                </button>
+                {expandedMedia === item.id && (
+                  <div className="media-expanded">
+                    {item.videoSize > 0 && (
+                      <video
+                        className="media-video"
+                        src={`${BASE}/admin/media/${item.id}/video`}
+                        controls
+                        preload="metadata"
+                      />
+                    )}
+                    {item.frameCount > 0 && (
+                      <div className="media-frames-label">
+                        {item.frameCount} extracted frames
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <button className="admin-refresh" onClick={handleRefresh}>
         {'↻'} REFRESH
       </button>
     </div>

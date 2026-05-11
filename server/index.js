@@ -99,7 +99,7 @@ async function cleanupTmp() {
     for (const f of files) {
       const filePath = join(PATHS.tmp, f)
       const s = await stat(filePath)
-      if (now - s.mtimeMs > 24 * 60 * 60 * 1000) {
+      if (now - s.mtimeMs > 7 * 24 * 60 * 60 * 1000) {
         if (s.isDirectory()) {
           await rm(filePath, { recursive: true, force: true })
         } else {

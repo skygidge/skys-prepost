@@ -1519,6 +1519,131 @@ button { font-family: inherit; }
 }
 .admin-refresh:hover { color: var(--ice); border-color: var(--ice); }
 
+/* ADMIN - API Usage */
+.admin-card.accent-gold .admin-card-value { color: var(--gold); }
+.admin-usage-meta {
+  font-family: var(--f-mono);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  margin-top: 10px;
+  text-align: center;
+  text-transform: uppercase;
+}
+.admin-empty {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  padding: 20px 0;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* ADMIN - Media Browser */
+.media-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.media-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: var(--white);
+  transition: border-color 0.2s, background 0.2s;
+}
+.media-row:hover { border-color: var(--border-bright); background: var(--panel-2); }
+.media-row.is-expanded { border-color: var(--ice); border-bottom: none; }
+.media-thumb {
+  width: 48px;
+  height: 36px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.media-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.media-thumb-empty {
+  font-size: 14px;
+  color: var(--muted);
+}
+.media-info {
+  flex: 1;
+  min-width: 0;
+}
+.media-id {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--white);
+  margin-bottom: 3px;
+}
+.media-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: var(--f-mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.media-meta span + span::before {
+  content: '\00b7';
+  margin-right: 8px;
+  color: var(--border-bright);
+}
+.media-expiry {
+  font-family: var(--f-mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--mid);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.media-expiry.is-expired {
+  color: var(--no);
+}
+.media-expanded {
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--ice);
+  border-top: none;
+  margin-bottom: 2px;
+}
+.media-video {
+  width: 100%;
+  max-height: 200px;
+  background: #000;
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+.media-frames-label {
+  font-family: var(--f-mono);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--mid);
+  text-transform: uppercase;
+  text-align: center;
+  padding: 4px 0;
+}
+
 /* RESULTS SCREEN */
 .res-screen { gap: 0; }
 .res-top {
@@ -1701,7 +1826,7 @@ button { font-family: inherit; }
 /* DESKTOP RESPONSIVE */
 @media (min-width: 768px) {
   .app-shell {
-    max-width: 960px;
+    max-width: 100%;
   }
   .app-body {
     padding: 20px 40px;
@@ -1709,6 +1834,12 @@ button { font-family: inherit; }
   .screen {
     max-width: 720px;
     margin: 0 auto;
+  }
+  .home-frame {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 32px;
+    padding-right: 32px;
   }
   .home-flow {
     grid-template-columns: repeat(4, 1fr);
@@ -1724,19 +1855,37 @@ button { font-family: inherit; }
     font-size: clamp(48px, 6vw, 72px) !important;
   }
   .bnav {
-    max-width: 480px;
+    max-width: 100%;
     margin: 0 auto;
     border-radius: 0;
+    gap: 0;
+    justify-content: center;
+  }
+  .bnav-item {
+    flex: 0 1 auto;
+    padding: 16px 40px 14px;
+  }
+  .bnav-label {
+    font-size: 10px;
+    letter-spacing: 3.5px;
   }
   .load-ring { transform: scale(1.15); }
-  .hud-btn { max-width: 400px; margin-left: auto; margin-right: auto; }
+  .hud-btn { max-width: 460px; margin-left: auto; margin-right: auto; }
+  .topbar {
+    max-width: 720px;
+    margin: 0 auto;
+    width: 100%;
+  }
 }
 
 @media (min-width: 1200px) {
-  .app-shell {
-    max-width: 1200px;
-  }
   .screen {
     max-width: 900px;
+  }
+  .topbar {
+    max-width: 900px;
+  }
+  .bnav-item {
+    padding: 16px 56px 14px;
   }
 }

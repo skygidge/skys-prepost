@@ -7,6 +7,7 @@ import { downloadVideo, detectSource } from '../lib/download.js'
 import { extractFrames } from '../lib/extract.js'
 import { transcribe } from '../lib/transcribe.js'
 import { analyzeWithClaude } from '../lib/analyze.js'
+import { logApiUsage } from '../lib/usage.js'
 
 const router = Router()
 
@@ -125,11 +126,13 @@ async function runPipeline({ url, videoPath: uploadedPath, campaignId, onProgres
     onProgress({ step: 'Analyzing tone & sentiment...', progress: 75 })
     onProgress({ step: 'Inventorying products...', progress: 85 })
 
-    const analysis = await analyzeWithClaude({
+    const claudeResult = await analyzeWithClaude({
       frames: extraction.frames,
       transcript: { ...transcript, duration: extraction.duration },
       campaign,
     })
+
+    logApiUsage({ type: 'analysis', usage: claudeResult.usage })
 
     onProgress({ step: 'Building report...', progress: 95 })
 
@@ -142,7 +145,7 @@ async function runPipeline({ url, videoPath: uploadedPath, campaignId, onProgres
       duration: extraction.duration,
       frameCount: extraction.frames.length,
       transcriptSource: transcript.source,
-      analysis,
+      analysis: claudeResult.analysis,
       timestamp: new Date().toISOString(),
     }
 
