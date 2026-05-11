@@ -21,8 +21,9 @@ function BugIcon() {
   )
 }
 
-function BugModal({ onClose }) {
+function BugModal({ onClose, currentScreen }) {
   const [desc, setDesc] = useState('')
+  const [screenshot, setScreenshot] = useState(null)
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
 
@@ -34,10 +35,16 @@ function BugModal({ onClose }) {
       screen: `${window.innerWidth}x${window.innerHeight}`,
       version: 'v1.0',
     }
+    const context = {
+      screen: currentScreen || 'HOME',
+      online: navigator.onLine,
+      timestamp: new Date().toISOString(),
+      url: window.location.href,
+    }
     try {
-      await submitBugReport({ description: desc.trim(), device })
+      await submitBugReport({ description: desc.trim(), device, context }, screenshot)
       setSent(true)
-      const body = `${desc.trim()}\n\n---\nDevice: ${device.ua}\nScreen: ${device.screen}\nVersion: ${device.version}`
+      const body = `${desc.trim()}\n\n---\nScreen: ${context.screen}\nDevice: ${device.ua}\nViewport: ${device.screen}\nVersion: ${device.version}`
       window.location.href = `mailto:sgidge@gmail.com?subject=${encodeURIComponent('PrePost Bug Report')}&body=${encodeURIComponent(body)}`
       setTimeout(onClose, 1500)
     } catch {
@@ -61,6 +68,17 @@ function BugModal({ onClose }) {
               onChange={e => setDesc(e.target.value)}
               rows={4}
             />
+            <label className="bug-attach">
+              <input
+                type="file"
+                accept="image/*"
+                className="bug-file-input"
+                onChange={e => setScreenshot(e.target.files?.[0] || null)}
+              />
+              <span className="bug-attach-label">
+                {screenshot ? `${'✓'} ${screenshot.name}` : '+ ATTACH SCREENSHOT'}
+              </span>
+            </label>
             <div className="bug-actions">
               <HudBtn kind="primary" onClick={handleSubmit} disabled={!desc.trim() || sending}>
                 {sending ? 'SENDING...' : 'SUBMIT'}
@@ -123,7 +141,7 @@ export default function HomeScreen({ go, SC }) {
         <span className="bug-label">REPORT BUG</span>
       </button>
 
-      {bugOpen && <BugModal onClose={() => setBugOpen(false)} />}
+      {bugOpen && <BugModal onClose={() => setBugOpen(false)} currentScreen="HOME" />}
     </div>
   )
 }

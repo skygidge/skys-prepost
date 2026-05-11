@@ -29,9 +29,12 @@ export default function AdminScreen({ go, SC }) {
 
   useEffect(() => { fetchStatus() }, [])
 
+  const [toggleErr, setToggleErr] = useState(null)
+
   async function toggleKillSwitch() {
     if (!status || toggling) return
     setToggling(true)
+    setToggleErr(null)
     try {
       const res = await fetch(`${BASE}/admin/toggle`, {
         method: 'POST',
@@ -41,8 +44,12 @@ export default function AdminScreen({ go, SC }) {
       if (res.ok) {
         const data = await res.json()
         setStatus(s => ({ ...s, enabled: data.enabled }))
+      } else {
+        setToggleErr('Toggle failed — server returned ' + res.status)
       }
-    } catch { /* */ }
+    } catch (e) {
+      setToggleErr('Toggle failed — ' + (e.message || 'network error'))
+    }
     setToggling(false)
   }
 
@@ -115,6 +122,7 @@ export default function AdminScreen({ go, SC }) {
             {toggling ? 'UPDATING...' : status.enabled ? 'DISABLE APP' : 'ENABLE APP'}
           </span>
         </button>
+        {toggleErr && <div className="error-box" style={{ marginTop: 10 }}>{toggleErr}</div>}
       </div>
 
       <div className="admin-section">

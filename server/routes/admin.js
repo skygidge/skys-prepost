@@ -1,7 +1,8 @@
 import { Router } from 'express'
-import { readdir, stat, readFile, writeFile } from 'fs/promises'
+import { readdir, stat, readFile, writeFile, mkdir } from 'fs/promises'
 import { join } from 'path'
 import { execFile } from 'child_process'
+import multer from 'multer'
 import { PATHS, ENABLED, setEnabled } from '../config.js'
 import { getPipelineStats } from './analyze.js'
 
@@ -79,34 +80,72 @@ router.post('/toggle', (req, res) => {
   res.json({ enabled: ENABLED })
 })
 
+const bugsDir = join(PATHS.data, 'bugs')
+const bugUpload = multer({
+  dest: bugsDir,
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    cb(null, file.mimetype?.startsWith('image/'))
+  },
+})
+
 let bugWriteQueue = Promise.resolve()
 
-router.post('/bugs', async (req, res) => {
-  const { description, device } = req.body
+router.post('/bugs', bugUpload.single('screenshot'), async (req, res) => {
+  const description = req.body?.description
   if (!description?.trim()) {
     return res.status(400).json({ error: 'Description is required' })
   }
+
+  await mkdir(bugsDir, { recursive: true })
+
   const desc = description.trim().slice(0, 2000)
+
+  let device = {}
+  try { device = JSON.parse(req.body.device || '{}') } catch { /* */ }
   const safeDevice = {
-    ua: String(device?.ua || '').slice(0, 300),
-    screen: String(device?.screen || '').slice(0, 20),
-    version: String(device?.version || '').slice(0, 10),
+    ua: String(device.ua || '').slice(0, 300),
+    screen: String(device.screen || '').slice(0, 20),
+    version: String(device.version || '').slice(0, 10),
   }
 
+  let context = {}
+  try { context = JSON.parse(req.body.context || '{}') } catch { /* */ }
+  const safeContext = {
+    screen: String(context.screen || '').slice(0, 30),
+    online: Boolean(context.online),
+    timestamp: String(context.timestamp || '').slice(0, 30),
+    url: String(context.url || '').slice(0, 200),
+  }
+
+  const screenshotPath = req.file ? req.file.filename : null
+
+  let writeError = null
   bugWriteQueue = bugWriteQueue.then(async () => {
     let bugs = []
     try {
       const raw = await readFile(bugsPath, 'utf8')
       bugs = JSON.parse(raw)
     } catch { /* empty or missing */ }
-    bugs.push({ id: Date.now(), description: desc, device: safeDevice, timestamp: new Date().toISOString() })
+    bugs.push({
+      id: Date.now(),
+      description: desc,
+      device: safeDevice,
+      context: safeContext,
+      screenshot: screenshotPath,
+      timestamp: new Date().toISOString(),
+    })
     if (bugs.length > 200) bugs = bugs.slice(-200)
     await writeFile(bugsPath, JSON.stringify(bugs, null, 2))
   }).catch(err => {
     console.error('Failed to save bug report:', err.message)
+    writeError = err
   })
 
   await bugWriteQueue
+  if (writeError) {
+    return res.status(500).json({ error: 'Failed to save bug report' })
+  }
   res.json({ ok: true })
 })
 

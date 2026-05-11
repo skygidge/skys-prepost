@@ -31,7 +31,9 @@ export default function CampaignsScreen({ go, SC, setCam }) {
     try {
       await archiveCampaign(id)
       setCampaigns(prev => prev.filter(c => c.id !== id))
-    } catch { /* */ }
+    } catch (e) {
+      setErr(e.message || 'Failed to archive campaign')
+    }
     setArchiving(null)
   }
 

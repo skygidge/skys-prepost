@@ -4,9 +4,12 @@ import { getHistory } from '../api.js'
 
 export default function HistoryScreen({ go, SC, setResult }) {
   const [history, setHistory] = useState([])
+  const [loadErr, setLoadErr] = useState(null)
 
   useEffect(() => {
-    getHistory().then(setHistory).catch(() => {})
+    getHistory()
+      .then(setHistory)
+      .catch(e => setLoadErr(e.message || 'Failed to load history'))
   }, [])
 
   return (
@@ -16,7 +19,8 @@ export default function HistoryScreen({ go, SC, setResult }) {
       <p className="screen-sub">Past video checks</p>
 
       <SecLabel idx="01" title="Recent" />
-      {history.length === 0 && (
+      {loadErr && <div className="error-box">{loadErr}</div>}
+      {!loadErr && history.length === 0 && (
         <div style={{ fontFamily: 'var(--f-mono)', fontSize: 10, letterSpacing: '2px', color: 'var(--muted)', textTransform: 'uppercase', padding: '20px 0' }}>
           No checks yet
         </div>

@@ -11,13 +11,17 @@ export default function LoadingScreen({ go, SC, cam, url, picked, setResult }) {
   const [prog, setProg] = useState(0)
   const [step, setStep] = useState('Initializing...')
   const [error, setError] = useState(null)
+  const [retrying, setRetrying] = useState(false)
   const started = useRef(false)
   const cancelRef = useRef(null)
 
-  useEffect(() => {
-    if (started.current) return
-    started.current = true
-
+  function startAnalysis() {
+    // Cancel any existing analysis before retrying
+    if (cancelRef.current) cancelRef.current()
+    cancelRef.current = null
+    setError(null)
+    setProg(0)
+    setStep('Initializing...')
     if (picked) {
       runUpload()
     } else if (url) {
@@ -25,6 +29,12 @@ export default function LoadingScreen({ go, SC, cam, url, picked, setResult }) {
     } else {
       setError('No video source selected')
     }
+  }
+
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    startAnalysis()
 
     return () => {
       if (cancelRef.current) cancelRef.current()
@@ -68,7 +78,7 @@ export default function LoadingScreen({ go, SC, cam, url, picked, setResult }) {
       setResult(result)
       setTimeout(() => go(SC.RES), 400)
     } catch (err) {
-      if (err.name === 'AbortError') return
+      if (err.name === 'AbortError' || err.message === 'Cancelled') return
       setError(err.message)
     }
   }
@@ -84,18 +94,23 @@ export default function LoadingScreen({ go, SC, cam, url, picked, setResult }) {
         <div className="load-step">{step}</div>
 
         {error ? (
-          <div style={{ width: '100%', textAlign: 'center' }}>
-            <div className="error-box" style={{ width: '100%', marginBottom: 14 }}>
-              {error}
+          <div className="load-error">
+            <div className="load-error-icon">{'!'}</div>
+            <div className="load-error-title">ANALYSIS FAILED</div>
+            <p className="load-error-msg">{error}</p>
+            <div className="load-error-actions">
+              <HudBtn kind="primary" onClick={() => { setRetrying(true); startAnalysis(); setTimeout(() => setRetrying(false), 500) }}>
+                {retrying ? 'RETRYING...' : 'TRY AGAIN'}
+              </HudBtn>
+              <HudBtn kind="ghost" onClick={() => go(SC.HOME)}>BACK TO HOME</HudBtn>
             </div>
-            <HudBtn kind="ghost" onClick={() => go(SC.HOME)}>BACK TO HOME</HudBtn>
           </div>
         ) : (
           <>
             <div className="load-meta">
               USUALLY 10-30 SECONDS · <span className="load-blink">{'●'}</span> LIVE
             </div>
-            <div className="load-note">Results save to History — you can leave this screen</div>
+            <div className="load-note">You can leave this app while scanning — results save to History automatically.</div>
             <a className="load-newsletter" href="https://arashivision.feishu.cn/wiki/PMxvwUl7miRpi3kkMWJcVhJin9b" target="_blank" rel="noopener noreferrer">
               <span className="load-nl-name">The Prompt Response</span>
               <span className="load-nl-zh">AI速写</span>

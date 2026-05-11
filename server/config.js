@@ -37,6 +37,7 @@ export const PATHS = {
 }
 
 export const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY
+export const CLAUDE_MODEL = 'claude-sonnet-4-20250514'
 
 mkdirSync(PATHS.tmp, { recursive: true })
 mkdirSync(PATHS.data, { recursive: true })

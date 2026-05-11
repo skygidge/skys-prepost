@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { readFile } from 'fs/promises'
-import { ANTHROPIC_API_KEY } from '../config.js'
+import { ANTHROPIC_API_KEY, CLAUDE_MODEL } from '../config.js'
 
 const MAX_FRAMES = 20
 
@@ -132,7 +132,7 @@ export async function analyzeWithClaude({ frames, transcript, campaign }) {
   let response
   try {
     response = await client.messages.create({
-      model: 'claude-sonnet-4-6',
+      model: CLAUDE_MODEL,
       max_tokens: 8192,
       messages: [
         {

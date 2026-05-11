@@ -43,7 +43,6 @@ function AboutOverlay({ onClose }) {
           <span className="about-nl-label">{'⚡'} READ</span>
           <span className="about-nl-name">The Prompt Response AI速写</span>
         </a>
-        <div className="about-pwr">POWERED BY CLAUDE {'·'} ANTHROPIC</div>
         <div className="about-foot">TAP ANYWHERE TO CLOSE</div>
       </div>
     </div>
@@ -63,7 +62,7 @@ export default function App() {
   const showToast = useCallback((msg, error = false) => {
     setToast(msg)
     setToastError(error)
-    if (!error) setTimeout(() => setToast(null), 3000)
+    setTimeout(() => setToast(null), error ? 8000 : 3000)
   }, [])
 
   const go = useCallback((s) => {

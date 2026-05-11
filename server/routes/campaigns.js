@@ -3,7 +3,7 @@ import { readdir, readFile, writeFile } from 'fs/promises'
 import { join, resolve } from 'path'
 import multer from 'multer'
 import Anthropic from '@anthropic-ai/sdk'
-import { PATHS, ANTHROPIC_API_KEY } from '../config.js'
+import { PATHS, ANTHROPIC_API_KEY, CLAUDE_MODEL } from '../config.js'
 
 const router = Router()
 const upload = multer({ limits: { fileSize: 500 * 1024 * 1024 } })
@@ -77,7 +77,7 @@ router.post('/', upload.single('file'), async (req, res) => {
   try {
     const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY })
     const msg = await client.messages.create({
-      model: 'claude-sonnet-4-20250514',
+      model: CLAUDE_MODEL,
       max_tokens: 4096,
       messages: [{
         role: 'user',
@@ -144,6 +144,12 @@ ${brief.trim()}`
     if (!filePath) {
       return res.status(400).json({ error: 'Invalid campaign name' })
     }
+
+    // Prevent overwriting existing campaigns
+    try {
+      await readFile(filePath, 'utf8')
+      return res.status(409).json({ error: `A campaign named "${name.trim()}" already exists` })
+    } catch { /* file doesn't exist — good */ }
 
     await writeFile(filePath, JSON.stringify(campaign, null, 2))
     res.json(campaign)

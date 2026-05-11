@@ -72,7 +72,6 @@ async function downloadYouTube(url, destDir) {
   const outPath = join(destDir, `${id}.mp4`)
   await exec('yt-dlp', [
     '--cookies-from-browser', 'chrome',
-    '--remote-components', 'ejs:github',
     '-f', 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
     '--merge-output-format', 'mp4',
     '-o', outPath,

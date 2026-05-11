@@ -1,7 +1,20 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { Back, HudBtn, Kicker } from '../components/ui.jsx'
 
+function isValidUrl(str) {
+  if (!str.trim()) return false
+  try {
+    const u = new URL(str)
+    return u.protocol === 'http:' || u.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 export default function LinkInputScreen({ go, SC, url, setUrl }) {
+  const valid = useMemo(() => isValidUrl(url), [url])
+  const showError = url.trim().length > 0 && !valid
+
   return (
     <div className="screen">
       <Back onClick={() => go(SC.SRC)} />
@@ -13,8 +26,9 @@ export default function LinkInputScreen({ go, SC, url, setUrl }) {
         <input className="link-input" type="url" placeholder="https://..."
           value={url} onChange={e => setUrl(e.target.value)} />
       </div>
+      {showError && <div className="link-error">Enter a valid URL starting with http:// or https://</div>}
 
-      <HudBtn disabled={!url.trim()} kind="primary" style={{ marginTop: 18 }}
+      <HudBtn disabled={!valid} kind="primary" style={{ marginTop: 18 }}
         onClick={() => go(SC.LOAD)}>ANALYZE</HudBtn>
 
       <div className="link-hints">

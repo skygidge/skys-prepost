@@ -27,7 +27,6 @@ async function fetchYouTubeCaptions(videoUrl, outputDir) {
   const outTemplate = join(outputDir, 'captions')
   try {
     await exec('yt-dlp', [
-      '--remote-components', 'ejs:github',
       '--write-auto-sub',
       '--write-sub',
       '--sub-lang', 'en',

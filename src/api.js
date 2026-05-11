@@ -35,11 +35,16 @@ export async function archiveCampaign(id) {
   return res.json()
 }
 
-export async function submitBugReport(report) {
+export async function submitBugReport(report, screenshot) {
+  const formData = new FormData()
+  formData.append('description', report.description)
+  formData.append('device', JSON.stringify(report.device))
+  if (report.context) formData.append('context', JSON.stringify(report.context))
+  if (screenshot) formData.append('screenshot', screenshot)
+
   const res = await fetch(`${BASE}/admin/bugs`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(report),
+    body: formData,
   })
   if (!res.ok) throw new Error('Failed to submit bug report')
   return res.json()
