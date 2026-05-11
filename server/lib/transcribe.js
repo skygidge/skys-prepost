@@ -80,7 +80,7 @@ function parseTimestamp(ts) {
 
 async function whisperTranscribe(videoPath, outputDir) {
   const hasWhisper = await commandExists('whisper')
-  const hasWhisperCpp = await commandExists('whisper-cli')
+  const hasWhisperCpp = await commandExists('whisper-cli') || await commandExists('whisper-cpp')
 
   if (!hasWhisper && !hasWhisperCpp) {
     console.warn('Whisper not installed — skipping local transcription')
@@ -100,7 +100,8 @@ async function whisperTranscribe(videoPath, outputDir) {
   const outFile = join(outputDir, 'whisper_out')
 
   if (hasWhisperCpp) {
-    await exec('whisper-cli', [
+    const whisperBin = await commandExists('whisper-cli') ? 'whisper-cli' : 'whisper-cpp'
+    await exec(whisperBin, [
       '-m', '/opt/homebrew/share/whisper-cpp/models/ggml-medium.en.bin',
       '-f', audioPath,
       '-ovtt',

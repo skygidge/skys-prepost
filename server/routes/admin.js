@@ -50,7 +50,7 @@ router.get('/status', async (_req, res) => {
     readFile(bugsPath, 'utf8').then(r => JSON.parse(r).length).catch(() => 0),
     getVersion('yt-dlp', ['--version']),
     getVersion('ffmpeg', ['-version']),
-    getVersion('whisper-cli', ['--help']),
+    getVersion('whisper-cli', ['--help']).then(v => v || getVersion('whisper-cpp', ['--help'])),
   ])
 
   res.json({
