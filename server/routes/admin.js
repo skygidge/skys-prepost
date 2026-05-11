@@ -11,9 +11,18 @@ const router = Router()
 
 function getVersion(cmd, args) {
   return new Promise((resolve) => {
-    execFile(cmd, args, { timeout: 5000 }, (err, stdout) => {
+    execFile(cmd, args, { timeout: 5000 }, (err, stdout, stderr) => {
       if (err) return resolve(null)
-      resolve(stdout.trim().split('\n')[0])
+      const out = (stdout || stderr || '').trim().split('\n')[0]
+      resolve(out || null)
+    })
+  })
+}
+
+function commandExists(cmd) {
+  return new Promise((resolve) => {
+    execFile('which', [cmd], { timeout: 3000 }, (err, stdout) => {
+      resolve(err ? null : stdout.trim())
     })
   })
 }
@@ -51,7 +60,7 @@ router.get('/status', async (_req, res) => {
     readFile(bugsPath, 'utf8').then(r => JSON.parse(r).length).catch(() => 0),
     getVersion('yt-dlp', ['--version']),
     getVersion('ffmpeg', ['-version']),
-    getVersion('whisper-cli', ['--help']).then(v => v || getVersion('whisper-cpp', ['--help'])),
+    commandExists('whisper-cli').then(v => v || commandExists('whisper-cpp')),
     getUsageStats(),
   ])
 

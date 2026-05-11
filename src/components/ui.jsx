@@ -47,22 +47,9 @@ export function CornerBrackets() {
 
 export function TopBar({ onAbout, onAdmin, page }) {
   const timerRef = React.useRef(null)
-  const [clock, setClock] = React.useState(() => {
-    const d = new Date()
-    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
-  })
-  React.useEffect(() => {
-    const tick = () => {
-      const d = new Date()
-      setClock(`${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`)
-    }
-    const id = setInterval(tick, 10000)
-    return () => clearInterval(id)
-  }, [])
   React.useEffect(() => () => { if (timerRef.current && timerRef.current !== 'fired') clearTimeout(timerRef.current) }, [])
   return (
     <div className="topbar">
-      <span className="tb-time">{clock}</span>
       <span className="tb-id">{page || 'PREPOST'} // v1.0 · BETA</span>
       <button className="tb-about"
         onClick={() => { if (timerRef.current === 'fired') return; onAbout() }}

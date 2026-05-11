@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useEffect } from 'react'
 import { TopBar, GlowLogo, CornerBrackets, Toast } from './components/ui.jsx'
 import HomeScreen from './screens/Home.jsx'
 import CampaignsScreen from './screens/Campaigns.jsx'
@@ -18,6 +18,23 @@ const PAGE_LABELS = {
   [SC.SRC]: 'SOURCE', [SC.LINK]: 'LINK', [SC.ROLL]: 'ROLL',
   [SC.LOAD]: 'SCAN', [SC.RES]: 'REPORT', [SC.HIST]: 'HISTORY',
   [SC.ADMIN]: 'ADMIN',
+}
+
+// Hash routes — only persist top-level screens (not mid-flow screens like LOAD/SRC)
+const HASH_TO_SC = {
+  '': SC.HOME, home: SC.HOME, briefs: SC.CAMP, campaigns: SC.CAMP,
+  new: SC.NEW, history: SC.HIST, admin: SC.ADMIN,
+}
+const SC_TO_HASH = {
+  [SC.HOME]: '', [SC.CAMP]: 'briefs', [SC.NEW]: 'new',
+  [SC.SRC]: 'briefs', [SC.LINK]: 'briefs', [SC.ROLL]: 'briefs',
+  [SC.LOAD]: 'briefs', [SC.RES]: 'briefs',
+  [SC.HIST]: 'history', [SC.ADMIN]: 'admin',
+}
+
+function readHash() {
+  const h = window.location.hash.replace('#', '').toLowerCase()
+  return HASH_TO_SC[h] ?? SC.HOME
 }
 
 const NAV_MAP = {
@@ -50,7 +67,7 @@ function AboutOverlay({ onClose }) {
 }
 
 export default function App() {
-  const [scr, setScr] = useState(SC.HOME)
+  const [scr, setScr] = useState(() => readHash())
   const [cam, setCam] = useState(null)
   const [url, setUrl] = useState('')
   const [picked, setPicked] = useState(null)
@@ -71,6 +88,15 @@ export default function App() {
       setPicked(null)
     }
     setScr(s)
+    const hash = SC_TO_HASH[s] ?? ''
+    window.history.replaceState(null, '', hash ? `#${hash}` : window.location.pathname)
+  }, [])
+
+  // Listen for browser back/forward
+  useEffect(() => {
+    const onHash = () => setScr(readHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
   const navItems = [

@@ -205,7 +205,6 @@ button { font-family: inherit; }
   z-index: 4;
   flex-shrink: 0;
 }
-.tb-time { font-weight: 600; }
 .tb-id {
   font-size: 9px;
   letter-spacing: 2.5px;
