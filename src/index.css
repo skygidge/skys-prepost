@@ -1829,20 +1829,27 @@ button { font-family: inherit; }
     max-width: 100%;
   }
   .app-body {
-    padding: 20px 40px;
+    padding: 20px 5vw;
   }
   .screen {
-    max-width: 720px;
+    max-width: 90%;
     margin: 0 auto;
+  }
+  .home-screen {
+    max-width: 100%;
+    padding-left: 5vw;
+    padding-right: 5vw;
   }
   .home-frame {
     margin-left: 0;
     margin-right: 0;
-    padding-left: 32px;
-    padding-right: 32px;
+    padding: 56px 5vw 32px;
+  }
+  .home-cta {
+    max-width: 640px;
   }
   .home-flow {
-    grid-template-columns: repeat(4, 1fr);
+    max-width: 900px;
   }
   .camp-list {
     grid-template-columns: 1fr 1fr;
@@ -1863,16 +1870,16 @@ button { font-family: inherit; }
   }
   .bnav-item {
     flex: 0 1 auto;
-    padding: 16px 40px 14px;
+    padding: 16px 48px 14px;
   }
   .bnav-label {
     font-size: 10px;
     letter-spacing: 3.5px;
   }
   .load-ring { transform: scale(1.15); }
-  .hud-btn { max-width: 460px; margin-left: auto; margin-right: auto; }
+  .hud-btn { max-width: 640px; margin-left: auto; margin-right: auto; }
   .topbar {
-    max-width: 720px;
+    max-width: 90%;
     margin: 0 auto;
     width: 100%;
   }
@@ -1880,12 +1887,21 @@ button { font-family: inherit; }
 
 @media (min-width: 1200px) {
   .screen {
-    max-width: 900px;
+    max-width: 1100px;
+  }
+  .home-screen {
+    max-width: 100%;
+  }
+  .home-flow {
+    max-width: 1000px;
   }
   .topbar {
-    max-width: 900px;
+    max-width: 1100px;
   }
   .bnav-item {
-    padding: 16px 56px 14px;
+    padding: 16px 64px 14px;
+  }
+  .home-cta {
+    max-width: 700px;
   }
 }
