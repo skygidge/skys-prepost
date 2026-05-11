@@ -1,6 +1,6 @@
 import express from 'express'
 import cors from 'cors'
-import { readdir, stat, unlink, rm } from 'fs/promises'
+import { readdir, stat, unlink, rm, copyFile, mkdir } from 'fs/promises'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import { existsSync } from 'fs'
@@ -72,8 +72,31 @@ async function cleanupTmp() {
   }
 }
 
+async function seedCampaigns() {
+  const seedDir = join(__dirname, '../seed/campaigns')
+  if (!existsSync(seedDir)) return
+  try {
+    await mkdir(PATHS.campaigns, { recursive: true })
+    const existing = await readdir(PATHS.campaigns).catch(() => [])
+    const hasJson = existing.some(f => f.endsWith('.json'))
+    if (hasJson) return // campaigns already exist, skip seeding
+
+    const seeds = await readdir(seedDir)
+    let count = 0
+    for (const f of seeds) {
+      if (!f.endsWith('.json')) continue
+      await copyFile(join(seedDir, f), join(PATHS.campaigns, f))
+      count++
+    }
+    if (count > 0) console.log(`Seeded ${count} campaign(s) from seed/campaigns/`)
+  } catch (err) {
+    console.warn('Campaign seeding skipped:', err.message)
+  }
+}
+
 app.listen(PORT, () => {
   console.log(`PrePost server running on http://localhost:${PORT}`)
+  seedCampaigns()
   cleanupTmp()
   setInterval(cleanupTmp, 60 * 60 * 1000)
 })

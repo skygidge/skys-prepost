@@ -1,0 +1,100 @@
+{
+  "id": "go-3s-lifestyle",
+  "name": "GO 3S Lifestyle",
+  "description": "Insta360 GO 3S lifestyle/vlog campaign — hands-free everyday moments",
+  "checklist": [
+    {
+      "id": 1,
+      "point": "Magnetic mount attachment demonstrated on clothing or accessories",
+      "item": "Magnetic mount attachment demonstrated on clothing or accessories",
+      "required": true,
+      "suggested_placement": "first 30 seconds"
+    },
+    {
+      "id": 2,
+      "point": "Hands-free POV clip lasting at least 5 seconds",
+      "item": "Hands-free POV clip lasting at least 5 seconds",
+      "required": true,
+      "suggested_placement": "any"
+    },
+    {
+      "id": 3,
+      "point": "Apple Find My compatibility mentioned or shown",
+      "item": "Apple Find My compatibility mentioned or shown",
+      "required": false,
+      "suggested_placement": "mid-video"
+    },
+    {
+      "id": 4,
+      "point": "Compact size comparison — held next to thumb or everyday object",
+      "item": "Compact size comparison — held next to thumb or everyday object",
+      "required": true,
+      "suggested_placement": "first 30 seconds"
+    },
+    {
+      "id": 5,
+      "point": "4K video quality explicitly called out verbally or with text overlay",
+      "item": "4K video quality explicitly called out verbally or with text overlay",
+      "required": true,
+      "suggested_placement": "any"
+    },
+    {
+      "id": 6,
+      "point": "At least 2 different lifestyle use cases shown (gym, cooking, pets, travel, etc.)",
+      "item": "At least 2 different lifestyle use cases shown (gym, cooking, pets, travel, etc.)",
+      "required": true,
+      "suggested_placement": "throughout"
+    },
+    {
+      "id": 7,
+      "point": "Product link in video description mentioned verbally",
+      "item": "Product link in video description mentioned verbally",
+      "required": true,
+      "suggested_placement": "outro"
+    }
+  ],
+  "items": [
+    {
+      "id": 1,
+      "point": "Magnetic mount attachment demonstrated on clothing or accessories",
+      "required": true,
+      "suggested_placement": "first 30 seconds"
+    },
+    {
+      "id": 2,
+      "point": "Hands-free POV clip lasting at least 5 seconds",
+      "required": true,
+      "suggested_placement": "any"
+    },
+    {
+      "id": 3,
+      "point": "Apple Find My compatibility mentioned or shown",
+      "required": false,
+      "suggested_placement": "mid-video"
+    },
+    {
+      "id": 4,
+      "point": "Compact size comparison — held next to thumb or everyday object",
+      "required": true,
+      "suggested_placement": "first 30 seconds"
+    },
+    {
+      "id": 5,
+      "point": "4K video quality explicitly called out verbally or with text overlay",
+      "required": true,
+      "suggested_placement": "any"
+    },
+    {
+      "id": 6,
+      "point": "At least 2 different lifestyle use cases shown (gym, cooking, pets, travel, etc.)",
+      "required": true,
+      "suggested_placement": "throughout"
+    },
+    {
+      "id": 7,
+      "point": "Product link in video description mentioned verbally",
+      "required": true,
+      "suggested_placement": "outro"
+    }
+  ]
+}
