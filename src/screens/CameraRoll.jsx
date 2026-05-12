@@ -56,7 +56,10 @@ export default function CameraRollScreen({ go, SC, picked, setPicked }) {
 
       {picked && (
         <HudBtn kind="primary" style={{ marginTop: 16 }} onClick={() => go(SC.LOAD)}>
-          ANALYZE {picked.name.length > 20 ? picked.name.slice(0, 18) + '...' : picked.name}
+          <span className="scan-btn-content">
+            <span className="scan-btn-label">RUN SCAN</span>
+            <span className="scan-btn-file">"{picked.name.length > 30 ? picked.name.slice(0, 28) + '…' : picked.name}"</span>
+          </span>
         </HudBtn>
       )}
     </div>

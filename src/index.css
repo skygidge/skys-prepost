@@ -444,6 +444,24 @@ button {
 .hud-btn.is-disabled::before, .hud-btn.is-disabled::after {
   border-color: var(--border);
 }
+.scan-btn-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.scan-btn-label {
+  font-size: inherit;
+  letter-spacing: inherit;
+}
+.scan-btn-file {
+  font-family: var(--f-body);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: rgba(255,255,255,0.5);
+  text-transform: none;
+  font-weight: 400;
+}
 
 /* TIMECODE BUTTON */
 .tc-btn {
@@ -1181,6 +1199,16 @@ button {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.load-read-prompt {
+  font-family: var(--f-mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  text-align: center;
+  margin-top: 20px;
+  margin-bottom: 6px;
 }
 .load-newsletter {
   display: flex;

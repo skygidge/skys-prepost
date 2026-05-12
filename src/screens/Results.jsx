@@ -40,6 +40,7 @@ export default function ResultsScreen({ go, SC, result }) {
 
   function seekTo(seconds) {
     if (videoRef.current) {
+      videoRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
       videoRef.current.currentTime = seconds
       videoRef.current.play().catch(() => {})
     }
