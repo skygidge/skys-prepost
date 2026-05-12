@@ -1,40 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { GlowLogo, CornerBrackets, SecLabel, HudBtn } from '../components/ui.jsx'
 import { submitBugReport } from '../api.js'
-
-function InstallBanner() {
-  const [show, setShow] = useState(false)
-
-  useEffect(() => {
-    const isStandalone = window.navigator.standalone === true
-      || window.matchMedia('(display-mode: standalone)').matches
-    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
-    const dismissed = localStorage.getItem('pwa-banner-dismissed')
-    if (!isStandalone && isIOS && !dismissed) setShow(true)
-  }, [])
-
-  if (!show) return null
-
-  function dismiss(e) {
-    e.stopPropagation()
-    localStorage.setItem('pwa-banner-dismissed', '1')
-    setShow(false)
-  }
-
-  return (
-    <div className="install-banner">
-      <div className="install-banner-content">
-        <div className="install-banner-title">ADD TO HOME SCREEN</div>
-        <div className="install-banner-desc">
-          Tap <strong>Share</strong> then <strong>"Add to Home Screen"</strong> for the full experience
-        </div>
-      </div>
-      <button className="install-banner-close" onClick={dismiss} aria-label="Dismiss">
-        {'✕'}
-      </button>
-    </div>
-  )
-}
 
 function BugIcon() {
   return (
@@ -147,8 +113,6 @@ export default function HomeScreen({ go, SC }) {
         <p className="home-bio">
           Verify sponsored content hits every required marketing point — <strong>before it goes live.</strong>
         </p>
-
-        <InstallBanner />
 
         <div className="home-cta">
           <HudBtn onClick={() => go(SC.CAMP)} kind="primary">CHECK A VIDEO</HudBtn>
