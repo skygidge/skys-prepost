@@ -211,7 +211,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 22px 6px;
+  padding: calc(env(safe-area-inset-top, 14px) + 4px) 22px 6px;
   font-family: var(--f-mono);
   font-size: 11px;
   color: var(--white);
@@ -1442,12 +1442,13 @@ button {
 }
 .about-nl-name {
   font-family: var(--f-display);
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 2px;
+  letter-spacing: 1.5px;
   color: var(--ice);
   text-transform: uppercase;
   filter: drop-shadow(0 0 8px var(--ice-glow));
+  white-space: nowrap;
 }
 .about-foot {
   font-family: var(--f-mono);
