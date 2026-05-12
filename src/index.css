@@ -53,7 +53,15 @@ body {
   min-height: 100dvh;
 }
 
-button { font-family: inherit; overflow: visible; }
+button {
+  font-family: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  background: none;
+  border: none;
+  line-height: inherit;
+  overflow: visible;
+}
 
 ::-webkit-scrollbar { width: 0; height: 0; }
 
