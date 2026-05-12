@@ -697,6 +697,132 @@ button { font-family: inherit; }
   font-size: 9px;
 }
 
+/* Campaign card actions row */
+.camp-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.camp-preview-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--mid);
+  font-size: 16px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+  line-height: 1;
+  padding: 0;
+}
+.camp-preview-btn:hover {
+  color: var(--ice);
+  border-color: var(--ice);
+  background: var(--ice-dim);
+}
+
+/* Campaign preview overlay */
+.camp-preview-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(3,4,10,0.92);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 100;
+  cursor: pointer;
+}
+.camp-preview-card {
+  position: relative;
+  border: 1px solid var(--border-bright);
+  background: var(--panel);
+  padding: 28px 22px;
+  cursor: default;
+  width: 100%;
+  max-width: 440px;
+  max-height: 80vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.camp-preview-card::-webkit-scrollbar { width: 3px; }
+.camp-preview-card::-webkit-scrollbar-track { background: transparent; }
+.camp-preview-card::-webkit-scrollbar-thumb { background: var(--border); }
+
+.camp-preview-name {
+  font-family: var(--f-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--white);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.camp-preview-desc {
+  font-family: var(--f-body);
+  font-size: 13px;
+  color: var(--mid);
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+.camp-preview-summary {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--ice);
+  text-transform: uppercase;
+  margin-bottom: 18px;
+  filter: drop-shadow(0 0 6px var(--ice-glow));
+}
+.camp-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.camp-preview-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.camp-preview-item:last-child {
+  border-bottom: none;
+}
+.camp-preview-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.camp-preview-point {
+  font-family: var(--f-body);
+  font-size: 13px;
+  color: var(--white);
+  line-height: 1.5;
+  flex: 1;
+}
+.camp-preview-placement {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  margin-top: 6px;
+  text-transform: uppercase;
+}
+.camp-preview-foot {
+  font-family: var(--f-mono);
+  font-size: 8px;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  margin-top: 20px;
+  text-transform: uppercase;
+  opacity: 0.5;
+  text-align: center;
+}
+
 /* FORM FIELDS */
 .field-label {
   display: block;
