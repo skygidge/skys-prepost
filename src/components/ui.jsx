@@ -50,7 +50,7 @@ export function TopBar({ onAbout, onAdmin, page }) {
   React.useEffect(() => () => { if (timerRef.current && timerRef.current !== 'fired') clearTimeout(timerRef.current) }, [])
   return (
     <div className="topbar">
-      <span className="tb-id">{page || 'PREPOST'} // v1.0 · BETA</span>
+      <span className="tb-id">{page || 'PREPOST'} // v1.1 · BETA</span>
       <button className="tb-about"
         onClick={() => { if (timerRef.current === 'fired') return; onAbout() }}
         onTouchStart={() => { timerRef.current = setTimeout(() => { timerRef.current = 'fired'; onAdmin?.() }, 5000) }}
