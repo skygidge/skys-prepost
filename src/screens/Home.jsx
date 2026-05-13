@@ -33,7 +33,7 @@ function BugModal({ onClose, currentScreen }) {
     const device = {
       ua: navigator.userAgent,
       screen: `${window.innerWidth}x${window.innerHeight}`,
-      version: 'v1.0',
+      version: 'v1.1',
     }
     const context = {
       screen: currentScreen || 'HOME',
@@ -108,7 +108,7 @@ export default function HomeScreen({ go, SC }) {
         <GlowLogo size="lg" />
         <div className="home-title-block">
           <span className="home-role">Video Review System</span>
-          <span className="home-version">v1.0 · BETA</span>
+          <span className="home-version">v1.1 · BETA</span>
         </div>
         <p className="home-bio">
           Verify sponsored content hits every required marketing point — <strong>before it goes live.</strong>

@@ -10,6 +10,24 @@ Claude Code should ONLY read from and write to these two locations:
 
 Do NOT access, modify, or create files anywhere else on the system. The Obsidian vault root is at `/Users/sky/Desktop/CLAUDE/` but Claude Code should only touch the `Work/PrePost/Campaigns/` subfolder within it.
 
+## Target Platform
+
+Primary: **iOS Safari PWA** (Add to Home Screen on iPhone)
+Secondary: Desktop Safari / Chrome
+
+All CSS and UI changes MUST account for WebKit/iOS Safari behavior first — not as an afterthought. Claude Preview uses Chromium, which behaves differently. Common iOS Safari gotchas to always handle upfront:
+
+- **Buttons:** need `-webkit-appearance: none` — Safari's default button chrome clips text descenders
+- **Text selection:** need both `-webkit-user-select: none` AND `-webkit-touch-callout: none` for long-press
+- **Icons:** use SVG, never Unicode glyphs — font/glyph support varies across iOS devices
+- **Vendor prefixes:** always include `-webkit-` variants for `user-select`, `appearance`, `backdrop-filter`, `overflow-scrolling`, etc.
+- **PWA caching:** service worker caches aggressively — users need hard refresh (Shift+reload) or incognito after deploys
+- **Touch interactions:** test for `touchstart`/`touchend`/`touchmove`, not just mouse events
+- **Safe areas:** respect `env(safe-area-inset-*)` for notch/home indicator spacing
+- **100vh bug:** use `100dvh` instead of `100vh` (iOS Safari toolbar changes viewport height)
+
+When writing CSS fixes, include the WebKit-specific version from the start. Do not ship a fix tested only in Claude Preview without considering Safari differences.
+
 ## What This Is
 
 Sky's PrePost is a personal web app (PWA) that checks promotional YouTube videos against marketing campaign checklists before they get posted. It extracts frames and transcripts from a video, sends them to Claude for analysis, and returns a pass/fail report with timecodes and copy-paste feedback messages.

@@ -21,7 +21,9 @@ function CampaignPreviewOverlay({ campaign, onClose }) {
         </div>
         <SecLabel idx="01" title="Checklist" />
         <div className="camp-preview-list">
-          {items.map((item, idx) => (
+          {items.length === 0 ? (
+            <div className="camp-preview-empty">No checklist items</div>
+          ) : items.map((item, idx) => (
             <div key={item.id || idx} className="camp-preview-item">
               <div className="camp-preview-item-top">
                 <span className="camp-preview-point">{item.point}</span>

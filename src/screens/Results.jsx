@@ -231,6 +231,28 @@ export default function ResultsScreen({ go, SC, result }) {
         </>
       )}
 
+      {typeof navigator !== 'undefined' && navigator.share && (
+        <div className="res-share-wrap">
+          <HudBtn kind="ghost" onClick={() => {
+            const title = result.campaignName || 'PrePost Report'
+            const lines = [`PrePost Report: ${title}`, `Score: ${score}% (${passed}/${items.length} passed)`]
+            if (missing.length > 0) lines.push(`Missing: ${missing.map(m => m.point).join(', ')}`)
+            if (sp && !sp.found) lines.push('⚠ No sponsorship disclosure found')
+            if (combined) lines.push('', '--- Feedback ---', combined)
+            navigator.share({ title: `PrePost: ${title}`, text: lines.join('\n') }).catch(() => {})
+          }} style={{ width: '100%' }}>
+            <span className="share-btn-inner">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" style={{ marginRight: 6, verticalAlign: -2 }}>
+                <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" y1="2" x2="12" y2="15" />
+              </svg>
+              SHARE REPORT
+            </span>
+          </HudBtn>
+        </div>
+      )}
+
       <div style={{ height: 30 }} />
     </div>
   )

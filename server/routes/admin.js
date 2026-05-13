@@ -166,16 +166,49 @@ router.get('/media/:id/:subdir/:file', (req, res) => {
   })
 })
 
-router.get('/media/:id/video', (req, res) => {
+router.get('/media/:id/video', async (req, res) => {
   const { id } = req.params
   if (id.includes('..')) return res.status(400).json({ error: 'Invalid path' })
   const filePath = resolve(PATHS.tmp, id, 'video.mp4')
   if (!filePath.startsWith(resolve(PATHS.tmp))) {
     return res.status(400).json({ error: 'Invalid path' })
   }
-  res.sendFile(filePath, (err) => {
-    if (err) res.status(404).json({ error: 'File not found' })
-  })
+
+  let fileStat
+  try {
+    fileStat = await stat(filePath)
+  } catch {
+    return res.status(404).json({ error: 'File not found' })
+  }
+
+  const total = fileStat.size
+  const range = req.headers.range
+
+  if (range) {
+    const parts = range.replace(/bytes=/, '').split('-')
+    const start = parseInt(parts[0], 10)
+    const end = parts[1] ? parseInt(parts[1], 10) : total - 1
+    const chunkSize = end - start + 1
+
+    const { createReadStream } = await import('fs')
+    const stream = createReadStream(filePath, { start, end })
+
+    res.writeHead(206, {
+      'Content-Range': `bytes ${start}-${end}/${total}`,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': chunkSize,
+      'Content-Type': 'video/mp4',
+    })
+    stream.pipe(res)
+  } else {
+    res.writeHead(200, {
+      'Content-Length': total,
+      'Content-Type': 'video/mp4',
+      'Accept-Ranges': 'bytes',
+    })
+    const { createReadStream } = await import('fs')
+    createReadStream(filePath).pipe(res)
+  }
 })
 
 // ── Bug reports ──
