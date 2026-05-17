@@ -20,6 +20,18 @@ ${checklistText}
 ## Transcript
 ${transcript.full || '(no transcript available)'}
 
+## Feedback Style
+
+All feedback fields are copy-paste messages sent directly to the creator. Write them as a friendly colleague giving notes, NOT a compliance checklist. Rules:
+
+- Lead with specific, genuine praise based on what you actually see in the video — reference real details like steady camera work, great lighting, good energy, smooth transitions, nice color grading, etc. Never use generic filler praise.
+- Frame requests as collaborative asks ("Can we add...", "Would it be possible to...", "One thing that would really help is...")
+- Be specific about what's needed but keep it conversational
+- Never sound robotic, legalistic, or like a form letter
+- Vary your phrasing — don't start every message the same way
+- Keep each message 1-2 sentences max
+- For combined_feedback: open with a genuine compliment about the video overall (cite something specific you noticed), then naturally roll into the asks as one flowing paragraph — not a bulleted list of demands
+
 ## Instructions
 
 Analyze the video frames and transcript against the checklist. For each item, determine if it PASSES or FAILS. Also perform these universal checks:
@@ -43,7 +55,7 @@ Return ONLY valid JSON with this exact structure (no markdown, no code fences):
     "type": "verbal|on-screen|both|none",
     "timecode": "0:05" or null,
     "details": "description of what was found or missing",
-    "feedback": "copy-paste message to send creator if missing"
+    "feedback": "friendly note to creator (see Feedback Style)"
   },
   "score": 0-100,
   "checklist": [
@@ -55,7 +67,7 @@ Return ONLY valid JSON with this exact structure (no markdown, no code fences):
       "confidence": 0-100,
       "timecode": "0:03" or null,
       "evidence": "what was seen/heard",
-      "feedback": "copy-paste message to send creator if failed"
+      "feedback": "friendly note to creator (see Feedback Style)"
     }
   ],
   "tone": {
@@ -74,7 +86,7 @@ Return ONLY valid JSON with this exact structure (no markdown, no code fences):
       "description": "what was said/shown",
       "timecode": "0:18",
       "severity": "minor|moderate|major",
-      "feedback": "copy-paste message to send creator"
+      "feedback": "friendly note to creator (see Feedback Style)"
     }
   ],
   "products": [
@@ -84,7 +96,7 @@ Return ONLY valid JSON with this exact structure (no markdown, no code fences):
       "timecode": "0:05"
     }
   ],
-  "combined_feedback": "single copy-paste message combining all failed items and issues"
+  "combined_feedback": "single friendly message covering all issues (see Feedback Style)"
 }`
 }
 
