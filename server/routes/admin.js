@@ -98,8 +98,6 @@ router.get('/media', async (_req, res) => {
   try {
     const entries = await readdir(PATHS.tmp)
     const media = []
-    const now = Date.now()
-    const RETENTION_MS = 7 * 24 * 60 * 60 * 1000
 
     for (const entry of entries) {
       const dirPath = join(PATHS.tmp, entry)
@@ -116,7 +114,6 @@ router.get('/media', async (_req, res) => {
           created = vs.birthtimeMs || vs.mtimeMs
         } catch { /* no video file */ }
 
-        // Count frames
         let frameCount = 0
         let firstFrame = null
         const framesDir = join(dirPath, 'frames')
@@ -129,17 +126,12 @@ router.get('/media', async (_req, res) => {
 
         if (videoSize === 0 && frameCount === 0) continue
 
-        const expiresMs = (created + RETENTION_MS) - now
-        const expiresD = Math.floor(expiresMs / (24 * 60 * 60 * 1000))
-        const expiresH = Math.floor((expiresMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000))
-
         media.push({
           id: entry,
           created: new Date(created).toISOString(),
           videoSize,
           frameCount,
           firstFrame: firstFrame ? `/api/admin/media/${entry}/frames/${firstFrame}` : null,
-          expiresIn: expiresMs > 0 ? `${expiresD}d ${expiresH}h` : 'expired',
         })
       } catch { /* skip */ }
     }

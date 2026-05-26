@@ -1,6 +1,6 @@
 import express from 'express'
 import cors from 'cors'
-import { readdir, stat, unlink, rm, copyFile, mkdir } from 'fs/promises'
+import { readdir, copyFile, mkdir } from 'fs/promises'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import { existsSync } from 'fs'
@@ -92,27 +92,6 @@ if (existsSync(distPath)) {
   })
 }
 
-async function cleanupTmp() {
-  try {
-    const files = await readdir(PATHS.tmp)
-    const now = Date.now()
-    for (const f of files) {
-      const filePath = join(PATHS.tmp, f)
-      const s = await stat(filePath)
-      if (now - s.mtimeMs > 7 * 24 * 60 * 60 * 1000) {
-        if (s.isDirectory()) {
-          await rm(filePath, { recursive: true, force: true })
-        } else {
-          await unlink(filePath)
-        }
-        console.log(`Cleaned up: ${f}`)
-      }
-    }
-  } catch (err) {
-    console.error('tmp cleanup error:', err.message)
-  }
-}
-
 async function seedCampaigns() {
   const seedDir = join(__dirname, '../seed/campaigns')
   if (!existsSync(seedDir)) return
@@ -136,6 +115,4 @@ async function seedCampaigns() {
 app.listen(PORT, () => {
   console.log(`PrePost server running on http://localhost:${PORT}`)
   seedCampaigns()
-  cleanupTmp()
-  setInterval(cleanupTmp, 60 * 60 * 1000)
 })

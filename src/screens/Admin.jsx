@@ -258,8 +258,8 @@ export default function AdminScreen({ go, SC }) {
                       <span>{timeAgo(item.created)}</span>
                     </div>
                   </div>
-                  <div className={`media-expiry${item.expiresIn === 'expired' ? ' is-expired' : ''}`}>
-                    {item.expiresIn}
+                  <div className="media-expiry">
+                    {timeAgo(item.created)}
                   </div>
                 </button>
                 {expandedMedia === item.id && (

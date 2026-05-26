@@ -70,15 +70,25 @@ async function safeFetch(url, maxRedirects = 5) {
 async function downloadYouTube(url, destDir) {
   const id = randomUUID()
   const outPath = join(destDir, `${id}.mp4`)
-  await exec('yt-dlp', [
-    '--cookies-from-browser', 'chrome',
+  const baseArgs = [
     '-f', 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
     '--merge-output-format', 'mp4',
     '-o', outPath,
     '--no-playlist',
     '--max-filesize', '3g',
     url,
-  ])
+  ]
+
+  try {
+    await exec('yt-dlp', baseArgs)
+  } catch (firstErr) {
+    try {
+      await exec('yt-dlp', ['--cookies-from-browser', 'chrome', ...baseArgs])
+    } catch {
+      throw new Error(`YouTube download failed: ${firstErr.message}`)
+    }
+  }
+
   await stat(outPath)
   return { id, path: outPath }
 }
