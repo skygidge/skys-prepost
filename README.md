@@ -6,7 +6,7 @@ Video review system for checking sponsored content against campaign checklists b
 
 > **New here? Read [HANDOFF.md](HANDOFF.md) first.** PrePost runs on one always-on computer (the Insta360 LA Mac Studio) that acts as the server. Everyone else just opens [skysprepost.app](https://skysprepost.app). If that computer is off, the app is down.
 >
-> No GitHub account? Click the green **Code** button → **Download ZIP**.
+> Get the code, no account needed: `git clone https://github.com/skygidge/skys-prepost.git` (or green **Code** button → **Download ZIP**).
 
 ## What It Does
 

@@ -30,7 +30,16 @@ That's all. You don't need this code.
 
 ### Getting the code (no GitHub account needed)
 
-This repo is public. On the repo page, click the green **Code** button → **Download ZIP**.
+This repo is public. Anyone can clone it, no account or login:
+
+```bash
+git clone https://github.com/skygidge/skys-prepost.git
+```
+
+Or on the repo page, click the green **Code** button → **Download ZIP**.
+
+To get later updates: `cd skys-prepost && git pull`. (Pushing changes back needs Sky to add you
+as a collaborator. Ask if you want that.)
 
 ## What the server needs
 
