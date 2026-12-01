@@ -6,9 +6,9 @@
 Claude Code should ONLY read from and write to these two locations:
 
 1. **Project directory:** `~/skys-prepost/` (read + write)
-2. **Obsidian vault (campaigns only):** `/Users/sky/Desktop/CLAUDE/Work/PrePost/Campaigns/` (read + write)
+2. **Obsidian vault (campaigns only):** `/Users/sky/Desktop/CLAUDE/Projects/Work/Campaigns/` (read + write)
 
-Do NOT access, modify, or create files anywhere else on the system. The Obsidian vault root is at `/Users/sky/Desktop/CLAUDE/` but Claude Code should only touch the `Work/PrePost/Campaigns/` subfolder within it.
+Do NOT access, modify, or create files anywhere else on the system. The Obsidian vault root is at `/Users/sky/Desktop/CLAUDE/` but Claude Code should only touch the `Projects/Work/Campaigns/` subfolder within it.
 
 ## Target Platform
 
@@ -49,27 +49,34 @@ Built for internal use at Insta360's LA office. Primary users: Sky (Video Direct
 |   |-- icon-192.png
 |   |-- icon-512.png
 |-- src/
-|   |-- App.jsx                              <- main frontend (port from mockup)
-|   |-- components/
+|   |-- main.jsx                             <- app entry, mounts App + PWA auto-update
+|   |-- App.jsx                              <- root component + screen router
+|   |-- index.css                            <- all styles (ice/HUD design system)
 |   |-- api.js                               <- frontend API client
+|   |-- components/ui.jsx                    <- shared UI components
+|   |-- screens/                             <- Home, Campaigns, Source, LinkInput,
+|   |                                           CameraRoll, Loading, Results, History,
+|   |                                           NewCampaign, Admin
 |-- server/
 |   |-- index.js                             <- Express server entry
 |   |-- config.js                            <- kill switch flag, paths, API keys
 |   |-- routes/
-|   |   |-- analyze.js                       <- POST /api/analyze
-|   |   |-- video.js                         <- GET /api/video/:id
+|   |   |-- analyze.js                       <- POST /api/analyze (+ /upload, SSE /stream)
+|   |   |-- video.js                         <- GET /api/video/:id (byte-range)
 |   |   |-- campaigns.js                     <- GET/POST /api/campaigns
+|   |   |-- admin.js                         <- status, kill switch, media browser, bug reports
 |   |-- lib/
 |   |   |-- download.js                      <- URL detection + yt-dlp/drive/dropbox
 |   |   |-- extract.js                       <- ffmpeg frame extraction
 |   |   |-- transcribe.js                    <- captions + whisper fallback
 |   |   |-- analyze.js                       <- Claude API analysis
-|   |-- tmp/                                 <- temporary video/frame storage (auto-cleanup)
+|   |   |-- usage.js                         <- Claude API usage tracking
+|   |-- tmp/                                 <- video/frame storage (kept, NOT auto-cleaned)
 |-- data/
 |   |-- history.json                         <- saved report results (small JSON)
 |-- campaigns/ -> SYMLINK to Obsidian vault  <- see below
 
-/Users/sky/Desktop/CLAUDE/Work/PrePost/Campaigns/   <- CAMPAIGN JSON FILES
+/Users/sky/Desktop/CLAUDE/Projects/Work/Campaigns/   <- CAMPAIGN JSON FILES
 |-- x5-launch.json
 |-- go-ultra-summer.json
 |-- ace-pro-2-collab.json
@@ -79,7 +86,7 @@ Built for internal use at Insta360's LA office. Primary users: Sky (Video Direct
 ### Campaign Symlink
 Create a symlink so the app reads campaigns from the Obsidian vault:
 ```
-ln -s /Users/sky/Desktop/CLAUDE/Work/PrePost/Campaigns ~/skys-prepost/campaigns
+ln -s /Users/sky/Desktop/CLAUDE/Projects/Work/Campaigns ~/skys-prepost/campaigns
 ```
 This means campaigns can be edited in Obsidian and the app picks up changes immediately.
 
@@ -88,9 +95,9 @@ This means campaigns can be edited in Obsidian and the app picks up changes imme
 ```
 Phone (PWA in Safari, "Add to Home Screen")
   | HTTPS
-Cloudflare Tunnel (or Tailscale)
+Cloudflare Tunnel (cloudflared, launchd-managed on the Mac Studio)
   |
-Mac Studio backend (Express)
+Mac Studio backend (Express, :3001)
   |-- yt-dlp (YouTube/Drive/Dropbox downloads)
   |-- ffmpeg (frame extraction)
   |-- Whisper local (transcription fallback)
@@ -120,7 +127,7 @@ JSON response -> React frontend renders report
 ### Campaign Checklists
 - Stored as JSON in Obsidian vault (symlinked into project)
 - Each item: description, required (bool), suggested placement
-- New campaigns created by uploading PDF/TXT/MD brief or pasting text; Claude parses into checklist
+- New campaigns created by uploading a `.txt`/`.md` brief or pasting text; Claude parses into checklist. (PDF upload is NOT supported — paste the text instead.)
 
 ### Universal Sponsorship Disclosure Check (LEGAL)
 Runs on EVERY video regardless of campaign. Scans transcript and on-screen text for FTC-required disclosure ("Sponsored by Insta360", "#ad", "paid partnership", etc.). If missing, prominent legal warning at top of report with copy-paste reminder.
@@ -134,30 +141,31 @@ Runs on EVERY video regardless of campaign. Scans transcript and on-screen text 
 - History: saved results JSON (small, no video storage)
 
 ### Kill Switch
-- Config flag in `server/config.js`: `ENABLED=true/false`
-- Toggleable via Telegram bot command
-- When off: returns "Maintenance mode" to all users
-- Only Sky controls this
+- Config flag in `server/config.js`: `ENABLED` (in-memory, defaults `true`)
+- Toggleable via `POST /api/admin/toggle` — driven from the Admin screen in the app (long-press the topbar dot to reach it)
+- When off: all requests return 503 `{ error: 'Maintenance mode' }`
+- Resets to `true` on server restart (not persisted to disk)
 
 ### Credits / About
 "..." menu on every screen opens overlay: "Built by Sky Gidge", contact info, version, "Powered by Claude"
 
 ## Design
 
-### Brand Tokens
-- Background: gradient #2F2E2B to #121211
-- Primary accent: Insta360 Gold #FFD200
-- Text: #F2F0EB / rgba(255,255,255,.55) / rgba(255,255,255,.28)
-- Pass: #34D399, Fail: #FF4D4D, Info: #60A5FA, Products: #FBBF24
-- Surfaces: rgba(255,255,255,.045) + 1px rgba(255,255,255,.07) border
-- Font: Helvetica Neue / SF Pro Display
+The app shipped with an "ice/HUD" design system (not the original gold mockup below) — dark blue-black panels, ice-blue accent, corner brackets, scanline texture, monospace HUD labels. Tokens live in `:root` at the top of `src/index.css`:
+
+- Backgrounds: `--void #03040a`, `--surface #0a0d18`, `--panel #0d1020`
+- Borders: `--border rgba(120,200,255,.10)`, `--border-bright rgba(120,200,255,.35)`
+- Accent (ice): `--ice #78c8ff`, `--ice-soft #a8d8ff`
+- Secondary accent (gold): `--gold #c8a96e`
+- Status: `--ok #6ad7a0` (pass), `--no #ff6b6b` (fail)
+- Text: `--white #f0f4ff`, `--mid #6a7490`, `--muted #3a4055`
+- Fonts: `--f-display 'Chakra Petch'`, `--f-mono 'DM Mono'`, `--f-body 'Syne'`
 
 ### Design References
-- `reference/skys-prepost-v6.jsx` -- interactive React mockup with all screens
-- `reference/assets/` -- exported graphics from Claude Design (app icon, custom elements)
-- `reference/design/` -- Claude Design handoff bundle (if available)
+- `reference/skys-prepost-v6.jsx` -- original interactive React mockup (gold theme; superseded by the ice/HUD system actually shipped, but still useful for screen flow/layout reference)
+- `reference/assets/`, `reference/design/` -- Claude Design handoff bundle, if present
 
-When building the frontend, check `reference/assets/` and `reference/design/` first. If polished assets exist there, use them instead of recreating from the mockup.
+Treat `src/index.css` as the source of truth for current visual style, not the mockup's color values.
 
 ## Tech Stack
 
@@ -170,7 +178,7 @@ When building the frontend, check `reference/assets/` and `reference/design/` fi
 
 ## Build Sessions
 
-The project is divided into sessions. Each session is one focused Claude Code sitting. Complete one before moving to the next.
+**All 7 sessions below are complete — the app is live at [skysprepost.app](https://skysprepost.app).** Kept as a record of how it was built. For current outstanding work, see `HANDOFF.md`.
 
 ### Session 1: Project Setup
 Goal: Scaffolded project, all dependencies installed, dev server running.
@@ -254,4 +262,5 @@ Goal: Installable on phone, accessible outside local network.
 - Sponsorship disclosure check is universal, not per-campaign
 - Campaign JSONs live in Obsidian vault via symlink
 - History saves results JSON only (few KB each), not videos
-- Videos in server/tmp/ should auto-cleanup after 24 hours
+- Videos in server/tmp/ are kept indefinitely (auto-cleanup was removed — see HANDOFF.md)
+- Cloudflare's free plan caps request bodies at 100MB — camera-roll uploads of real videos currently fail at that ceiling (link-based sources are unaffected; see HANDOFF.md)

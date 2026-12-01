@@ -18,11 +18,11 @@ Paste a YouTube link (or upload from camera roll), pick a campaign brief, and th
 
 ## Supported Video Sources
 
-- YouTube (including private videos via cookie auth)
+- YouTube (public videos work directly; private videos fall back to cookie auth)
 - Google Drive
 - Dropbox
 - Direct `.mp4` URLs
-- Camera roll upload
+- Camera roll upload — **currently limited to files under ~100MB** (Cloudflare Tunnel body cap); use a Drive/Dropbox link for larger files. See `HANDOFF.md`.
 
 ## Running Locally
 
@@ -62,7 +62,7 @@ src/              React frontend
 server/           Express backend
   routes/         API endpoints (analyze, video, campaigns, admin)
   lib/            Pipeline modules (download, extract, transcribe, analyze)
-  tmp/            Temporary video/frame storage (auto-cleanup)
+  tmp/            Video/frame storage, kept indefinitely
 campaigns/        Symlink to Obsidian vault campaign JSONs
 data/             Saved report history
 public/           PWA icons and static assets
@@ -75,6 +75,10 @@ public/           PWA icons and static assets
 3. Backend downloads the video, extracts key frames, pulls transcript
 4. Claude analyzes frames + transcript against the checklist
 5. Returns: sponsorship disclosure check, pass/fail per item with timecodes, tone summary, product inventory, and combined copy-paste feedback
+
+## Known Issues & Next Steps
+
+See [HANDOFF.md](HANDOFF.md) for current outstanding work (chunked upload, yt-dlp update, etc).
 
 ## Credits
 

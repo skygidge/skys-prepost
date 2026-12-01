@@ -4,6 +4,6 @@ server/tmp/
 .env
 *.local
 .DS_Store
-campaigns/
+/campaigns
 !seed/campaigns/
 data/*.json

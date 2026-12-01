@@ -10,7 +10,7 @@ laptop session could not reach this machine.
 
 Touch only:
 1. `~/skys-prepost/` (read + write)
-2. `/Users/sky/Desktop/CLAUDE/Work/PrePost/Campaigns/` (read + write)
+2. `/Users/sky/Desktop/CLAUDE/Projects/Work/Campaigns/` (read + write)
 
 Nothing else on the system. Exception: **Task 1** runs a `pip`/`yt-dlp` command — that is the
 whole point of doing it here, and it is explicitly authorized below.
