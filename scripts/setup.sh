@@ -61,9 +61,9 @@ elif [ -d "$CAMPAIGNS_LINK" ]; then
   echo "  If you want to use an Obsidian vault, remove it and re-run setup"
 else
   echo "Where are your campaign JSON files stored?"
-  echo "  Default: /Users/sky/Desktop/CLAUDE/Work/PrePost/Campaigns"
+  echo "  Default: /Users/sky/Desktop/CLAUDE/Projects/Work/Campaigns"
   read -rp "  Path (or press Enter for default): " VAULT_PATH
-  VAULT_PATH="${VAULT_PATH:-/Users/sky/Desktop/CLAUDE/Work/PrePost/Campaigns}"
+  VAULT_PATH="${VAULT_PATH:-/Users/sky/Desktop/CLAUDE/Projects/Work/Campaigns}"
 
   if [ -d "$VAULT_PATH" ]; then
     ln -s "$VAULT_PATH" "$CAMPAIGNS_LINK"

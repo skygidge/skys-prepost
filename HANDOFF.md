@@ -1,48 +1,95 @@
 # Handoff — Sky's PrePost
 
-_Written 2026-08-24._
+_Updated 2026-11-30._
 
-## Status
+## Read this first
 
-- Site live: `https://skysprepost.app` and `/api/campaigns` both return 200.
-- Git: history through `709043a` plus doc updates (2026-11-30), pushed to `origin/main`.
-- Deploys are automatic: push to `main` → GitHub webhook → Mac Studio pulls + builds.
+**PrePost needs one computer running all the time as its server.** Phones and laptops do not
+run the app. They just open a web page, and every check happens on that one computer.
+
+```
+Phones / laptops  ──►  skysprepost.app  ──►  Cloudflare Tunnel  ──►  THE SERVER (Mac Studio)
+                                                                    ├─ downloads the video
+                                                                    ├─ pulls frames + transcript
+                                                                    └─ asks Claude for the report
+```
+
+Today that server is the **Insta360 LA Mac Studio** (`insta360macstudio`).
+
+- **If the Mac Studio is off, asleep, or offline, the app is down for everyone.** Visitors see
+  Cloudflare "Error 1033". Keep it powered on, awake, and on the network.
+- The app restarts itself after a reboot or crash (see "Keeping it running" below). Nobody needs
+  to start it by hand.
+- Moving it to another computer means repeating the full setup below on that machine *and*
+  pointing the Cloudflare Tunnel at it.
+
+### Just want to use it?
+
+Open **https://skysprepost.app** on your phone. In Safari, tap Share → **Add to Home Screen**.
+That's all. You don't need this code.
+
+### Getting the code (no GitHub account needed)
+
+This repo is public. On the repo page, click the green **Code** button → **Download ZIP**.
+
+## What the server needs
+
+| Thing | Why | How |
+|---|---|---|
+| A Mac, always on | Runs everything | Mac Studio today. Set Energy Saver to never sleep. |
+| Homebrew, Node.js | Run the app | https://brew.sh, then `brew install node` |
+| yt-dlp, ffmpeg, whisper-cpp | Download video, grab frames, transcribe | `scripts/setup.sh` installs these |
+| Anthropic API key | The analysis itself (~$0.05–0.15 per check) | Put it in `.env` as `ANTHROPIC_API_KEY=...` |
+| Campaign checklists folder | The briefs videos are checked against | `campaigns` link → a folder of `.json` files. Samples are in `seed/campaigns/`. |
+| Cloudflare Tunnel (`cloudflared`) | Makes `skysprepost.app` reach this Mac from anywhere | Tunnel named `skys-prepost`, on Sky's Cloudflare account |
+
+## Setting up a server from scratch
+
+```bash
+cd skys-prepost
+./scripts/setup.sh          # installs tools, asks for API key + campaigns folder
+npm run build               # builds the web app
+npm start                   # serves it on http://localhost:3001
+```
+
+Then install the auto-start agents and tunnel. See [deploy/README.md](deploy/README.md).
+
+## Keeping it running (Mac Studio)
+
+- Two launchd agents start on boot and restart on crash:
+  `com.skysprepost.server` (the app, port 3001) and `com.skysprepost.tunnel` (Cloudflare).
+- Logs: `~/skys-prepost/logs/`
+- Restart the app: `launchctl kickstart -k gui/$(id -u)/com.skysprepost.server`
+- Restart the tunnel: `launchctl kickstart -k gui/$(id -u)/com.skysprepost.tunnel`
+- Health check: `https://skysprepost.app` and `https://skysprepost.app/api/campaigns` return 200.
+
+**Troubleshooting**
+
+| You see | Meaning | Do |
+|---|---|---|
+| Error 1033 / HTTP 530 | Tunnel down or Mac Studio offline | Check the Mac is on; restart the tunnel |
+| HTTP 502 | App crashed or bug | Check `logs/server.err`; restart the app |
+| "Maintenance mode" | Kill switch is off | Turn it back on in the Admin screen, or restart the app |
+
+**Updates deploy themselves:** a push to `main` on GitHub triggers the Mac Studio to pull, rebuild
+and restart. If an update doesn't appear, check `logs/server.log` for a failed `git pull`.
 
 ## Next steps
 
-### 1. Chunked upload — still not built
-Camera-roll uploads fail past ~100MB (Cloudflare's free-plan body cap; link-based sources are unaffected). A full implementation plan exists in **[STUDIO-TASKS.md](STUDIO-TASKS.md)** (written 2026-06-17) — client chunking in `analyzeUpload()` ([src/api.js:118](src/api.js)), a new `POST /upload-chunk` route, server-side reassembly into the existing `pendingUploads` path. That plan requires the Mac Studio (only place that reproduces the tunnel's 100MB cap) — it was handed off but never executed. Do that work there, not on a laptop.
-**Workaround meanwhile:** paste a Drive/Dropbox/YouTube link instead of uploading.
-
-### 2. yt-dlp still not updated
-`yt-dlp -U` fails (pip-installed). Fix, on the Mac Studio:
-```
-python3 -m pip install --upgrade yt-dlp
-python3 -m pip install --upgrade --break-system-packages yt-dlp   # if "externally-managed"
-```
-Low priority — public videos already work via the no-cookie-first fallback in [server/lib/download.js](server/lib/download.js). Only private videos need this.
-
-### 3. Optional — friendlier outage page
-When the tunnel drops, visitors see Cloudflare's raw "Error 1033" page. Never deployed (dashboard writes are CSRF-blocked via browser session; needs an API token). Low priority — the real fix is keeping the tunnel up.
-
-## Architecture & ops
-
-- Mac Studio (`insta360macstudio`): Express on `:3001`, Cloudflare tunnel `skys-prepost` via `cloudflared`.
-- launchd agents (auto-start + KeepAlive): `com.skysprepost.server`, `com.skysprepost.tunnel`. Logs in `~/skys-prepost/logs/`.
-- Restart: `launchctl kickstart -k gui/$(id -u)/com.skysprepost.tunnel` (or `.server`).
-- **`HTTP 530 / error 1033` = tunnel down, not a code bug** (a code bug would be 502). Kickstart the tunnel first.
+1. **Chunked upload (not built).** Camera-roll uploads over ~100 MB fail because Cloudflare's free
+   plan caps uploads at 100 MB. Workaround: paste a Drive/Dropbox/YouTube link instead. The full
+   plan is in [STUDIO-TASKS.md](STUDIO-TASKS.md). Build and test it on the Mac Studio, because only
+   the real tunnel reproduces the bug.
+2. **Update yt-dlp on the Mac Studio.** Only private YouTube videos need this:
+   `python3 -m pip install --upgrade yt-dlp` (add `--break-system-packages` if it complains).
+3. **Add a password to the Admin screen and analysis endpoints.** Right now anyone who knows the
+   URLs can use them.
+4. *Optional:* a friendlier outage page instead of Cloudflare's raw Error 1033.
 
 ## Gotchas
 
-- iOS Safari PWA is the primary target — see CLAUDE.md's "Target Platform" section before any CSS/UI change. Verify in real Safari, not just Chromium preview.
-- Videos in `server/tmp/` are kept forever (auto-cleanup removed). Disk usage grows unbounded — revisit if it becomes a problem.
-- Access restriction: only touch `~/skys-prepost/` and the Obsidian campaigns folder (`/Users/sky/Desktop/CLAUDE/Projects/Work/Campaigns/`).
-- Kill switch is in-memory (`server/config.js` `ENABLED`) — resets to `true` on every server restart, not persisted.
-
-## Recent history
-
-- `709043a` — STUDIO-TASKS.md written (chunked-upload + yt-dlp plan), not yet executed
-- `2924413` — yt-dlp no-cookie-first fallback; removed 7-day tmp auto-cleanup
-- `593dda8` — friendlier creator feedback tone in the analysis prompt
-- `653ce37` — added README
-- `54273cc` — v1.1 version sync, admin video byte-range support, share-report button
+- Primary target is iOS Safari as a home-screen app. Read CLAUDE.md "Target Platform" before any
+  UI change, and test in real Safari.
+- Uploaded videos in `server/tmp/` are kept forever. Watch the disk.
+- The kill switch lives in memory and resets to ON whenever the app restarts.
+- `data/history.json` (saved reports) and `.env` are local to the server and not in the repo.

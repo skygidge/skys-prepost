@@ -4,6 +4,10 @@
 
 Video review system for checking sponsored content against campaign checklists before publishing. Built for Insta360's LA office.
 
+> **New here? Read [HANDOFF.md](HANDOFF.md) first.** PrePost runs on one always-on computer (the Insta360 LA Mac Studio) that acts as the server. Everyone else just opens [skysprepost.app](https://skysprepost.app). If that computer is off, the app is down.
+>
+> No GitHub account? Click the green **Code** button → **Download ZIP**.
+
 ## What It Does
 
 Paste a YouTube link (or upload from camera roll), pick a campaign brief, and the app scans the video for everything the creator was supposed to include. Returns a pass/fail report with timecodes, copy-paste feedback messages, tone analysis, and a legal sponsorship disclosure check.
