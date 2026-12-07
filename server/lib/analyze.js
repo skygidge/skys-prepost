@@ -139,7 +139,7 @@ export async function analyzeWithClaude({ frames, transcript, campaign }) {
   const prompt = buildPrompt(campaign, transcript)
 
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 120000)
+  const timeout = setTimeout(() => controller.abort(), 600000)
 
   let response
   try {

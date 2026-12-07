@@ -220,7 +220,8 @@ router.get('/stream', async (req, res) => {
   })
 
   let closed = false
-  req.on('close', () => { closed = true })
+  const hb = setInterval(() => { if (!closed) res.write(': hb\n\n') }, 15000)
+  req.on('close', () => { closed = true; clearInterval(hb) })
 
   try {
     const pipelineArgs = { campaignId, onProgress: (data) => { if (!closed) sendSSE(res, 'progress', data) } }
@@ -240,6 +241,7 @@ router.get('/stream', async (req, res) => {
       sendSSE(res, 'error', { error: err.message })
     }
   } finally {
+    clearInterval(hb)
     if (!closed) res.end()
   }
 })

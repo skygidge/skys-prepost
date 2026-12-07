@@ -27,7 +27,7 @@ export function setEnabled(value) {
   ENABLED = value
 }
 
-export const PORT = 3001
+export const PORT = Number(process.env.PORT) || 3001
 
 export const PATHS = {
   tmp: join(__dirname, 'tmp'),
@@ -37,14 +37,14 @@ export const PATHS = {
   data: join(__dirname, '../data'),
 }
 
-// Claude Sonnet pricing (per million tokens)
+// Release model pricing (per million tokens)
 export const API_PRICING = {
-  inputPerMTok: 3,
-  outputPerMTok: 15,
+  inputPerMTok: 4,
+  outputPerMTok: 20,
 }
 
 export const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY
-export const CLAUDE_MODEL = 'claude-sonnet-4-20250514'
+export const CLAUDE_MODEL = 'claude-opus-5-5'
 
 mkdirSync(PATHS.tmp, { recursive: true })
 mkdirSync(PATHS.data, { recursive: true })
