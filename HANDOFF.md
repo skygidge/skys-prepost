@@ -1,6 +1,61 @@
 # Handoff — Sky's PrePost
 
-_Updated 2026-11-30._
+_Updated 2026-12-07 (TODAY section). The rest of the file was last updated 2026-11-30._
+
+---
+
+## TODAY (Mon 2026-12-07): Codex builds, Claude reviews, ship by 6:00 PM PST
+
+| Who | Role |
+|---|---|
+| **Codex** | **Builder.** Implements `PLAN-2026-12-07.md` phase by phase. Writes the **Status log** below. |
+| **Claude Code** | **Reviewer.** Same Mac Studio. Checks each checkpoint, writes the **Review log** below, and doesn't commit code. If Claude edits a file, Codex includes it in its next commit. |
+| **Sky** | Owner. Relays "checkpoint ready" from Codex to Claude. Answers `QUESTIONS.md`. Can override anything. |
+
+### Where the live log is (important)
+- **Until P1 is done:** this file on `main` in `~/skys-prepost`.
+- **From P1 on:** `~/skys-prepost-staging/HANDOFF.md` on branch **`deep-integration`**. Codex copies this TODAY section there when it creates the worktree. Claude reads that file and runs `git -C ~/skys-prepost-staging log --oneline main..HEAD` to see the work.
+- Reason: commits to `main` trigger a prod redeploy, which kills in-flight checks. Log entries must not cause deploys.
+
+### The checkpoint protocol
+1. Codex finishes a checkpoint's phases, commits, and adds a **Status log** entry (template below).
+2. Codex tells Sky, word for word:
+   > 🔎 **CHECKPOINT N READY.** Please tell Claude: "Review CPN in HANDOFF.md"
+3. Sky pastes that line into the Claude Code session.
+4. Claude reviews (reads diffs, runs the checks listed below, uses the live site), then writes a **Review log** entry: `PASS`, `FIX NEEDED` (numbered list), or for CP4 `GO` / `NO-GO`.
+5. Codex **doesn't wait** for CP1–CP3 reviews; it keeps building. It reads the Review log before starting each new phase and fixes `FIX NEEDED` items first.
+6. **CP4 is a hard gate.** No merge to `main` until the Review log says `CP4: GO`, or Sky overrides in chat.
+
+### Checkpoints
+| CP | Expected | After | Claude will verify |
+|---|---|---|---|
+| **CP1** | ~2:55 PM | P0 + P1 | Prod tree clean (`git status`); webhook deploy succeeded in `logs/server.log`; model is `claude-opus-5-5`; SSE heartbeat present; one real link check returns a report on **prod**; `dev.skysprepost.app/api/campaigns` → 200; prod and staging are separate (ports 3001 / 3002). |
+| **CP2** | ~3:50 PM | P2 | Diff review of `claude.js`, `deepIntegration.js`, the pipeline branch, schema and prompt; verdicts computed in code; refusal / `max_tokens` handling; then a **real Deep Integration check by link on staging**, with all 8 rows, timecodes jumping the video, and the certainty bar. |
+| **CP3** | ~4:55 PM | P3 + P4 | Chunk endpoints (validation, path safety, retry idempotency, sweeper); a >100 MB upload through `dev.skysprepost.app` with no 530; title/description captured; dropdown default, "Upload other requirements" flow, `/upload` redirect; phone-width layout. |
+| **CP4** 🚦 | ~5:20 PM | P5 | `golden-test.mjs` table passes on staging; manual test notes; diff of everything going to `main`; rollback commit noted. **Verdict GO / NO-GO.** |
+| **CP5** | ~5:35 PM | P6 | Prod smoke test: Deep Integration listed first, old briefs archived, golden test on prod, two backup reports in History, `QUESTIONS.md` on GitHub, push freeze in effect. |
+
+If a phase runs late, still call the checkpoint, with what's done plus what's cut (the plan's cut lines). At 5:05, only staging-passed work merges.
+
+### Status log (Codex writes; newest at the bottom)
+Template:
+```
+#### CPn: <time> PST
+- Phases: P? done / partial (what's cut)
+- Commits: <short sha> <subject> (one per line)
+- Evidence: <commands run + key output, URLs tested, golden-test table if any>
+- Known issues / blockers:
+- Questions added to QUESTIONS.md: #NN, …
+```
+
+_(no entries yet)_
+
+### Review log (Claude writes; newest at the bottom)
+Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
+
+_(no entries yet)_
+
+---
 
 ## Read this first
 
