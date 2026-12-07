@@ -69,6 +69,13 @@ Template:
 - Additional integration findings under repair: Homebrew-managed Whisper medium.en model is missing (restoring inside project models/ to survive upgrades); old custom-brief parser read only content[0], which may be a thinking block. Parser now uses shared structured streaming helper; regression tests pass, live re-test pending staging restart.
 - User supplied canonical A1 sample at Desktop/CLAUDE/Work/PrePost/Sample Footage/A1 DRONE/A1 SAMPLE FOOTAGE 1.mov; sample is read-only and being used for fixture curation. No feature merge to main.
 
+#### CP3: 14:50 PST
+- Phases: P3/P4 implementation complete; verification PARTIAL due missing local Whisper model. CP2 requested chunk-size fix is implemented and verified. No feature merge to main.
+- Commits: `2d9173d` Fix reviewed upload chunk limits and complete requirements upload flow. Golden scripts and operational docs pending commit after dashboard work.
+- Evidence: actual 305 MiB upload via browser helper through dev.skysprepost.app completed 39 sequential 8 MiB chunks and assembly in 719 seconds; no failed chunk. Original and assembled SHA-256 both `92d1412aac909dbce5665f9794f20df437fc6be63718ef7a7c66d1dc04dd1d19`. Analysis job accepted, frames extracted, then Whisper failed because the medium.en file is absent. Unit/browser/server tests 37/37; includes 400-chunk assembly, 401 rejection, idempotent retries, aborted chunk cleanup, sweeper protection, source validation, title/description and History regression. /upload returns 302 to /#upload. Actual repaired custom-requirements router created release-regression-brief-fixed with 5 items. Native Safari showed all 8 report answers and certainty bar. Confirmed percent answer appears directly above separate certainty label.
+- Known issues / blockers: restoring the SAME full-precision medium.en model to staging models/ (gitignored), expected size 1533774781 and official SHA-256 cc37e93478338ec7700281a7ac30a10128929eb8f427dda2e865faa8f6da4356. No smaller-model substitution. Positive CTA fixture and 12-minute canonical A1 golden fixture generated, but their real Whisper/AI tests and iPhone checks remain pending. Staging must restart after model installation; production needs a separate copy of the model at P6. User additionally requested a Mac-local release dashboard at localhost:3003; building independently with direct HANDOFF review feed and honest ETA.
+- Questions added to QUESTIONS.md: #17 persistent Whisper model location, #18 documented reviewer-approved 8 MiB/400 revision. Using defaults, not waiting for answers.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 

@@ -27,3 +27,6 @@ _Where the app had to pick an interpretation to ship today, the **current behavi
 
 ## Added during build (Codex / Claude append below)
 
+17. Homebrew removed the medium.en model from its versioned share directory. The release now supports `WHISPER_MODEL_PATH` and a gitignored project `models/` folder; restoring the same full-precision medium.en model, not silently substituting a smaller model. Is a shared persistent model directory preferred after today's release?
+18. Reviewer-approved change to the original plan: uploads use 8 MiB chunks, up to 400 chunks, still capped at 3 GiB. A 50 MiB public chunk failed with 524; a 16 MiB probe took 65.7 seconds. Keep the smaller default for slow phone uplinks.
+
