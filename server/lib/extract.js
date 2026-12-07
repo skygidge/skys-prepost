@@ -35,16 +35,16 @@ function computeInterval(duration) {
   return 30
 }
 
-export async function extractFrames(videoPath, outputDir) {
+export async function extractFrames(videoPath, outputDir, options = {}) {
   await mkdir(outputDir, { recursive: true })
 
   const duration = await getVideoDuration(videoPath)
-  const interval = computeInterval(duration)
+  const interval = options.maxFrames ? Math.max(2, Math.ceil(duration / options.maxFrames)) : computeInterval(duration)
 
   await exec('ffmpeg', [
     '-i', videoPath,
-    '-vf', `fps=1/${interval}`,
-    '-q:v', '2',
+    '-vf', `fps=1/${interval}${options.width ? `,scale=${options.width}:-2` : ''}`,
+    '-q:v', options.width ? '5' : '2',
     '-f', 'image2',
     join(outputDir, 'frame_%04d.jpg'),
   ])
@@ -59,5 +59,5 @@ export async function extractFrames(videoPath, outputDir) {
       timecode: i * interval,
     }))
 
-  return { frames, duration, interval }
+  return { frames: options.maxFrames ? frames.slice(0, options.maxFrames) : frames, duration, interval }
 }

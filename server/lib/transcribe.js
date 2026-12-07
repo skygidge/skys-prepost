@@ -106,7 +106,7 @@ async function whisperTranscribe(videoPath, outputDir) {
       '-f', audioPath,
       '-ovtt',
       '-of', outFile,
-    ], { timeout: 300000 })
+    ], { timeout: 900000 })
     try {
       const vtt = await readFile(`${outFile}.vtt`, 'utf8')
       return parseSubtitles(vtt)
@@ -119,7 +119,7 @@ async function whisperTranscribe(videoPath, outputDir) {
       '--model', 'medium.en',
       '--output_format', 'vtt',
       '--output_dir', outputDir,
-    ], { timeout: 300000 })
+    ], { timeout: 900000 })
     try {
       const vtt = await readFile(join(outputDir, 'audio.vtt'), 'utf8')
       return parseSubtitles(vtt)

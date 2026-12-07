@@ -916,6 +916,26 @@ button {
   gap: 6px;
 }
 .field-drop.has-file { border-color: var(--ok); color: var(--ok); border-style: solid; }
+.field-drop.is-dragging { border-color: var(--ice); background: var(--ice-dim); box-shadow: inset 0 0 24px var(--ice-glow); }
+.field-drop .drop-main { overflow-wrap: anywhere; }
+.upload-progress { width: 100%; margin-top: 12px; color: var(--ice); font-size: 10px; line-height: 1.8; letter-spacing: 1px; }
+.upload-track { height: 5px; width: 100%; margin-top: 8px; background: var(--surface); border: 1px solid var(--border-bright); overflow: hidden; }
+.upload-track > div { height: 100%; background: var(--ice); transition: width .25s ease; }
+.video-meta { margin: 18px 0; }
+.video-meta .field-input { font-size: 16px; -webkit-appearance: none; appearance: none; border-radius: 0; }
+.requirements-select { min-height: 52px; font-size: 16px; -webkit-appearance: menulist; appearance: auto; border-radius: 0; }
+.requirements-preview { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+.requirements-preview .camp-desc { flex: 1; }
+.requirements-preview .camp-preview-btn { min-width: 44px; min-height: 44px; }
+.deep-answer { position: relative; background: var(--panel); border: 1px solid var(--border); margin: 14px 0; padding: 20px 16px; overflow-wrap: anywhere; }
+.deep-question { display: flex; gap: 10px; color: var(--mid); font-size: 13px; line-height: 1.5; }
+.deep-number { font-family: var(--f-mono); color: var(--ice); flex-shrink: 0; }
+.deep-answer-value { font-family: var(--f-display); font-size: 21px; color: var(--white); line-height: 1.4; margin: 12px 0; white-space: pre-wrap; }
+.deep-quote { margin: 14px 0; border-left: 2px solid var(--ice); padding: 10px 14px; background: var(--ice-dim); color: var(--white); font-size: 14px; line-height: 1.6; }
+.deep-detail { color: var(--mid); font-size: 13px; line-height: 1.7; white-space: pre-wrap; margin-top: 10px; }
+.deep-meta-label, .deep-certainty-label { color: var(--ice); font-family: var(--f-mono); font-size: 10px; letter-spacing: 1.5px; margin-top: 16px; }
+.deep-report .res-combined-msg { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; white-space: pre-wrap; }
+.deep-report .res-check-badges { flex-wrap: wrap; }
 .drop-icon { font-size: 22px; color: var(--ice); }
 .drop-main { letter-spacing: 1.5px; }
 .drop-tick { font-weight: 700; letter-spacing: 1px; }

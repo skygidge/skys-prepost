@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react'
 import { Back, SecLabel, ScoreRing, TcButton, Pill, HudBtn } from '../components/ui.jsx'
+import DeepIntegrationReport from '../components/DeepIntegrationReport.jsx'
 
 function copyText(text) {
   return navigator.clipboard.writeText(text).catch(() => {})
@@ -64,7 +65,7 @@ export default function ResultsScreen({ go, SC, result }) {
         <Back onClick={() => go(SC.HOME)} label="New Check" />
         <span className="res-label">REPORT</span>
       </div>
-      <Pill kind={score >= 80 ? 'ok' : 'no'}>{result.campaignName || 'ANALYSIS'}</Pill>
+      <Pill kind={result.kind === 'deep-integration' ? 'ice' : score >= 80 ? 'ok' : 'no'}>{result.campaignName || 'ANALYSIS'}</Pill>
 
       {videoUrl && !videoErr && (
         <div className="res-video-wrap">
@@ -80,6 +81,7 @@ export default function ResultsScreen({ go, SC, result }) {
         </div>
       )}
 
+      {result.kind === 'deep-integration' ? <DeepIntegrationReport result={result} seekTo={seekTo} parseTC={parseTC} /> : <>
       {sp && (
         <div className={`res-disclosure ${sp.found ? 'is-pass' : 'is-fail'}`}>
           <div className="res-disc-label">
@@ -253,6 +255,7 @@ export default function ResultsScreen({ go, SC, result }) {
         </div>
       )}
 
+      </>}
       <div style={{ height: 30 }} />
     </div>
   )

@@ -8,6 +8,8 @@ import { extractFrames } from '../lib/extract.js'
 import { transcribe } from '../lib/transcribe.js'
 import { analyzeWithClaude } from '../lib/analyze.js'
 import { logApiUsage } from '../lib/usage.js'
+import { analyzeDeepIntegration } from '../lib/deepIntegration.js'
+import { createUploadService } from '../lib/uploads.js'
 
 const router = Router()
 
@@ -28,6 +30,14 @@ const upload = multer({
 })
 
 const pendingUploads = new Map()
+const uploads = createUploadService({ tmpDir: PATHS.tmp, detectSource, pendingUploads,
+  validateCampaign: async id => {
+    try { const c = JSON.parse(await readFile(join(PATHS.campaigns, `${id}.json`), 'utf8')); return !c.archived }
+    catch { return false }
+  },
+})
+router.use(uploads.router)
+uploads.startSweeper()
 
 const MAX_PIPELINES = 2
 let activePipelines = 0
@@ -74,7 +84,7 @@ function sendSSE(res, event, data) {
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
 }
 
-async function runPipeline({ url, videoPath: uploadedPath, campaignId, onProgress }) {
+async function runPipeline({ url, videoPath: uploadedPath, campaignId, onProgress, meta = {} }) {
   const source = url ? detectSource(url) : 'upload'
 
   const campaignPath = resolve(PATHS.campaigns, `${campaignId}.json`)
@@ -101,7 +111,7 @@ async function runPipeline({ url, videoPath: uploadedPath, campaignId, onProgres
       workDir = join(PATHS.tmp, downloadId)
       await mkdir(workDir, { recursive: true })
       videoPath = join(workDir, 'video.mp4')
-      await rename(uploadedPath, videoPath)
+      await uploads.prepareUploadFile(uploadedPath, workDir)
       onProgress({ step: 'Processing uploaded video...', progress: 15 })
     } else {
       onProgress({ step: 'Downloading video...', progress: 10 })
@@ -115,24 +125,24 @@ async function runPipeline({ url, videoPath: uploadedPath, campaignId, onProgres
 
     onProgress({ step: 'Extracting frames...', progress: 28 })
     const framesDir = join(workDir, 'frames')
-    const extraction = await extractFrames(videoPath, framesDir)
+    const deep = campaign.kind === 'deep-integration'
+    const extraction = await extractFrames(videoPath, framesDir, deep ? { maxFrames: 80, width: 1024 } : {})
 
     onProgress({ step: 'Transcribing audio...', progress: 46 })
     const videoUrl = source === 'youtube' ? url : null
     const transcript = await transcribe(videoPath, videoUrl, workDir)
 
-    onProgress({ step: 'Checking sponsorship disclosure...', progress: 58 })
-    onProgress({ step: `Matching ${campaign.name} checklist...`, progress: 65 })
-    onProgress({ step: 'Analyzing tone & sentiment...', progress: 75 })
-    onProgress({ step: 'Inventorying products...', progress: 85 })
-
-    const claudeResult = await analyzeWithClaude({
+    const steps = deep ? ['Finding CTAs…', 'Measuring dedicated segment…', 'Counting feature showcases…', 'Estimating A1 drone footage…'] : ['Checking sponsorship disclosure...', `Matching ${campaign.name} checklist...`, 'Analyzing tone & sentiment...', 'Inventorying products...']
+    for (const [i, step] of steps.entries()) onProgress({step,progress:58+i*8})
+    const claudeResult = await (deep ? analyzeDeepIntegration : analyzeWithClaude)({
       frames: extraction.frames,
       transcript: { ...transcript, duration: extraction.duration },
       campaign,
+      duration: extraction.duration,
+      meta,
     })
 
-    logApiUsage({ type: 'analysis', usage: claudeResult.usage })
+    if (!deep) logApiUsage({ type: 'analysis', usage: claudeResult.usage })
 
     onProgress({ step: 'Building report...', progress: 95 })
 
@@ -146,6 +156,8 @@ async function runPipeline({ url, videoPath: uploadedPath, campaignId, onProgres
       frameCount: extraction.frames.length,
       transcriptSource: transcript.source,
       analysis: claudeResult.analysis,
+      meta,
+      ...(deep ? { kind: 'deep-integration', answers: claudeResult.answers } : {}),
       timestamp: new Date().toISOString(),
     }
 
@@ -189,28 +201,9 @@ router.post('/', async (req, res) => {
 })
 
 router.get('/stream', async (req, res) => {
-  const { url, campaignId, jobId } = req.query
-
-  let videoPath = null
-  if (jobId) {
-    const upload = pendingUploads.get(jobId)
-    if (!upload) {
-      return res.status(404).json({ error: 'Upload not found or expired' })
-    }
-    videoPath = upload.path
-    pendingUploads.delete(jobId)
-    if (!campaignId) {
-      return res.status(400).json({ error: 'campaignId is required' })
-    }
-  } else {
-    if (!url || !campaignId) {
-      return res.status(400).json({ error: 'url and campaignId are required' })
-    }
-    const source = detectSource(url)
-    if (!source) {
-      return res.status(400).json({ error: 'Invalid or unsupported URL' })
-    }
-  }
+  let input
+  try { input = await uploads.resolveStream(req.query) }
+  catch(err) { return res.status(err.status || 500).json({error:err.message}) }
 
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -224,12 +217,7 @@ router.get('/stream', async (req, res) => {
   req.on('close', () => { closed = true; clearInterval(hb) })
 
   try {
-    const pipelineArgs = { campaignId, onProgress: (data) => { if (!closed) sendSSE(res, 'progress', data) } }
-    if (videoPath) {
-      pipelineArgs.videoPath = videoPath
-    } else {
-      pipelineArgs.url = url
-    }
+    const pipelineArgs = { ...input, onProgress: (data) => { if (!closed) sendSSE(res, 'progress', data) } }
 
     const result = await enqueuePipeline(() => runPipeline(pipelineArgs))
     if (!closed) {
@@ -242,6 +230,7 @@ router.get('/stream', async (req, res) => {
     }
   } finally {
     clearInterval(hb)
+    input.release()
     if (!closed) res.end()
   }
 })
@@ -269,14 +258,6 @@ router.post('/upload', (req, res, next) => {
   const jobId = randomUUID()
 
   pendingUploads.set(jobId, { path: req.file.path, campaignId, created: Date.now() })
-
-  setTimeout(() => {
-    const entry = pendingUploads.get(jobId)
-    if (entry) {
-      pendingUploads.delete(jobId)
-      rm(entry.path, { force: true }).catch(() => {})
-    }
-  }, 5 * 60 * 1000)
 
   res.json({ jobId })
 })

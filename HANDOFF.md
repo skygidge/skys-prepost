@@ -55,6 +55,13 @@ Template:
 - Known issues / blockers: first test video timed out downloading on old yt-dlp; retry after upgrade succeeded. Staging P2 work in progress; upload agent's test currently red by design until its module is implemented. Real iPhone testing still pending. Production has only local runtime/untracked files; no tracked code edits.
 - Questions added to QUESTIONS.md: none; existing #15 records stale pip yt-dlp, left alone. Server-side model fallback is enabled in staging helper per approved plan.
 
+#### CP2: 14:33 PST
+- Phases: P2 implemented; P3 backend integrated early to match parallel frontend work. P3/P4 not yet accepted.
+- Commits: this checkpoint includes analyzer, report UI, upload/jobs module required by the evolving client, and tests. Old seed deletions were already staged by git rm and landed in CP1 commit `8eaf1fa`; production campaign files were not touched.
+- Evidence: real staging link check `jNQXAC9IVRw` returned Deep Integration report `22aa9d58-cb17-4b8a-9a13-6da9a479f2f0` at 22:27:57Z, all 8 answers, no invented CTAs. Native desktop Safari History → report visibly rendered all 8 rows and 97% certainty bar. Unit rendering tests cover CTA quote and 0:00/3:20 chips; real timecode-seeking test still pending a positive fixture. Deterministic segment overlap/CTA dedup/frame-count tests and refusal/max_tokens tests pass. Explicit suite `node --test test/*.test.mjs src/*.test.mjs`: 25/25 pass. Build passes. Official vision docs checked; conservative 80-frame cap used. Streaming helper smoke including server-side fallback passed.
+- Known issues / blockers: first 305 MiB public transport test returned 524 on first 50 MiB chunk; localhost same 50 MiB upload returns 200 in 119ms, isolating tunnel/network behavior. Not claiming P3 passed yet. iPhone and golden fixture tests pending. History ALL CLEAR label on deep results is being corrected. No CP4 GO received; no feature merge to production.
+- Questions added to QUESTIONS.md: none; using approved defaults.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 

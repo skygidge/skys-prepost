@@ -1,0 +1,65 @@
+{
+  "id": "deep-integration-xinkai",
+  "name": "Deep Integration 5 Rules Check - Xinkai Wang",
+  "kind": "deep-integration",
+  "pinned": true,
+  "description": "CTA timing, dedicated segment, feature+BTS count, A1 drone share, title/description",
+  "checklist": [
+    {
+      "id": 1,
+      "point": "Where is the first CTA?",
+      "item": "Where is the first CTA?",
+      "required": true,
+      "suggested_placement": ""
+    },
+    {
+      "id": 2,
+      "point": "Where is the second CTA?",
+      "item": "Where is the second CTA?",
+      "required": true,
+      "suggested_placement": ""
+    },
+    {
+      "id": 3,
+      "point": "Where is the dedicated segment?",
+      "item": "Where is the dedicated segment?",
+      "required": true,
+      "suggested_placement": ""
+    },
+    {
+      "id": 4,
+      "point": "Is the total dedicated segment at least 3 minutes long?",
+      "item": "Is the total dedicated segment at least 3 minutes long?",
+      "required": true,
+      "suggested_placement": ""
+    },
+    {
+      "id": 5,
+      "point": "Does the dedicated segment appear within the first third or the first three minutes?",
+      "item": "Does the dedicated segment appear within the first third or the first three minutes?",
+      "required": true,
+      "suggested_placement": ""
+    },
+    {
+      "id": 6,
+      "point": "Do they show 4× key-feature showcases with corresponding BTS?",
+      "item": "Do they show 4× key-feature showcases with corresponding BTS?",
+      "required": true,
+      "suggested_placement": ""
+    },
+    {
+      "id": 7,
+      "point": "Is at least 20% of the final video shot with the A1 drone?",
+      "item": "Is at least 20% of the final video shot with the A1 drone?",
+      "required": true,
+      "suggested_placement": ""
+    },
+    {
+      "id": 8,
+      "point": "What's the video title and description?",
+      "item": "What's the video title and description?",
+      "required": true,
+      "suggested_placement": ""
+    }
+  ]
+}
