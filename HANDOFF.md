@@ -48,7 +48,12 @@ Template:
 - Questions added to QUESTIONS.md: #NN, …
 ```
 
-_(no entries yet)_
+#### CP1: 14:27 PST
+- Phases: P0 + P1 done. Production history backed up under prod `backups/history-2026-12-07-pre-pull.json`, restored after upstream untracked it. No reports deleted.
+- Commits: `7eca248` Restore analysis with release model, longer deadline and SSE heartbeats (main, deployed). Staging SDK upgrade committed with this entry.
+- Evidence: P0 tests 3/3 pass; build passes; webhook log says Build complete and server restarted. Real model smoke returned OK. Live YouTube check `jNQXAC9IVRw` against `go-3s-lifestyle` returned report `da1915ea-f821-4a31-92be-c7a7a6d05dd9`, timestamp 2026-12-07T22:26:05.702Z. SSE heartbeat observed. yt-dlp upgraded to 2026.12.06. `https://dev.skysprepost.app/api/campaigns` returns 200; staging port 3002 in separate worktree/branch. Structured streaming/fallback smoke returned `{ok:true}` on upgraded SDK.
+- Known issues / blockers: first test video timed out downloading on old yt-dlp; retry after upgrade succeeded. Staging P2 work in progress; upload agent's test currently red by design until its module is implemented. Real iPhone testing still pending. Production has only local runtime/untracked files; no tracked code edits.
+- Questions added to QUESTIONS.md: none; existing #15 records stale pip yt-dlp, left alone. Server-side model fallback is enabled in staging helper per approved plan.
 
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
