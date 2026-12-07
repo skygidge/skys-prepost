@@ -7,3 +7,11 @@ server/tmp/
 /campaigns
 !seed/campaigns/
 data/*.json
+data/bugs/
+logs/
+backups/
+test/golden/*.mp4
+test/golden/src/
+test/golden/*.png
+test/golden/*.jpg
+models/

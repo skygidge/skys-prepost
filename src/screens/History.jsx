@@ -2,6 +2,27 @@ import React, { useState, useEffect } from 'react'
 import { Back, SecLabel } from '../components/ui.jsx'
 import { getHistory } from '../api.js'
 
+export function summarizeHistory(result) {
+  if (result.kind === 'deep-integration') {
+    const verdicts = (result.answers || []).filter(a => ['yes', 'no', 'missing'].includes(a.status))
+    const passed = verdicts.filter(a => a.status === 'yes').length
+    const issues = verdicts.length - passed
+    return {
+      score: verdicts.length ? Math.round(passed / verdicts.length * 100) : null,
+      issues,
+      label: issues ? `${issues} NEED ATTENTION` : verdicts.length ? 'NO FLAGGED ISSUES' : 'NO VERDICTS',
+    }
+  }
+  const checklist = result.analysis?.checklist || []
+  const passed = checklist.filter(c => c.status === 'pass').length
+  const issues = checklist.length - passed
+  return {
+    score: checklist.length ? Math.round(passed / checklist.length * 100) : 0,
+    issues,
+    label: issues ? `${issues} ISSUE${issues > 1 ? 'S' : ''}` : 'ALL CLEAR',
+  }
+}
+
 export default function HistoryScreen({ go, SC, setResult }) {
   const [history, setHistory] = useState([])
   const [loadErr, setLoadErr] = useState(null)
@@ -26,28 +47,23 @@ export default function HistoryScreen({ go, SC, setResult }) {
         </div>
       )}
       {history.map((h, i) => {
-        const cl = h.analysis?.checklist || []
-        const passed = cl.filter(c => c.status === 'pass').length
-        const score = cl.length ? Math.round((passed / cl.length) * 100) : 0
-        const issues = cl.filter(c => c.status !== 'pass').length
-        const col = score >= 80 ? 'var(--ok)' : score >= 50 ? 'var(--ice)' : 'var(--no)'
+        const { score, issues, label } = summarizeHistory(h)
+        const col = score == null ? 'var(--mid)' : score >= 80 ? 'var(--ok)' : score >= 50 ? 'var(--ice)' : 'var(--no)'
         const date = h.timestamp ? new Date(h.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''
         return (
           <div key={h.id || i} className="hist-row" onClick={() => { setResult(h); go(SC.RES); }}>
             <div className="hist-num">{String(i + 1).padStart(2, '0')}</div>
             <div className="hist-info">
-              <div className="hist-title">{h.url || 'Uploaded video'}</div>
+              <div className="hist-title">{h.meta?.title || h.url || 'Uploaded video'}</div>
               <div className="hist-meta">
                 <span className="hist-camp">{h.campaignName || '—'}</span>
                 <span className="meta-sep">{'·'}</span>
                 <span>{date}</span>
                 <span className="meta-sep">{'·'}</span>
-                {issues > 0
-                  ? <span style={{ color: 'var(--no)' }}>{issues} ISSUE{issues > 1 ? 'S' : ''}</span>
-                  : <span style={{ color: 'var(--ok)' }}>ALL CLEAR</span>}
+                <span style={{ color: issues ? 'var(--no)' : score == null ? 'var(--mid)' : 'var(--ok)' }}>{label}</span>
               </div>
             </div>
-            <div className="hist-score" style={{ color: col, textShadow: `0 0 8px ${col}` }}>{score}</div>
+            <div className="hist-score" style={{ color: col, textShadow: `0 0 8px ${col}` }}>{score ?? '—'}</div>
           </div>
         )
       })}

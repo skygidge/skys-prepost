@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Back, SecLabel, Pill, HudBtn, Kicker, CornerBrackets } from '../components/ui.jsx'
-import { getCampaigns, archiveCampaign } from '../api.js'
+import { getCampaigns } from '../api.js'
 
 function CampaignPreviewOverlay({ campaign, onClose }) {
   const items = campaign.items || campaign.checklist || []
@@ -45,108 +45,57 @@ function CampaignPreviewOverlay({ campaign, onClose }) {
   )
 }
 
-export default function CampaignsScreen({ go, SC, setCam }) {
+export default function CampaignsScreen({ go, SC, cam, setCam, uploadMode }) {
   const [campaigns, setCampaigns] = useState([])
+  const [selectedId, setSelectedId] = useState(cam?.id || '')
   const [err, setErr] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [archiving, setArchiving] = useState(null)
   const [preview, setPreview] = useState(null)
-  const timerRef = useRef(null)
 
   useEffect(() => {
-    getCampaigns()
-      .then(setCampaigns)
-      .catch(e => setErr(e.message))
-      .finally(() => setLoading(false))
-    return () => { if (timerRef.current && timerRef.current !== 'fired') clearTimeout(timerRef.current) }
+    let active = true
+    getCampaigns().then(items => {
+      if (!active) return
+      const list = items.filter(c => !c.archived).sort((a, b) =>
+        Number(b.kind === 'deep-integration') - Number(a.kind === 'deep-integration') ||
+        Number(!!b.pinned) - Number(!!a.pinned) || a.name.localeCompare(b.name))
+      setCampaigns(list)
+      setSelectedId(id => list.some(c => c.id === id) ? id : list[0]?.id || '')
+    }).catch(e => { if (active) setErr(e.message) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
   }, [])
 
-  function startHold(id) {
-    timerRef.current = setTimeout(() => { timerRef.current = 'fired'; setArchiving(id) }, 1000)
-  }
-  function endHold() {
-    if (timerRef.current === 'fired') { timerRef.current = null; return true }
-    clearTimeout(timerRef.current)
-    timerRef.current = null
-    return false
-  }
-
-  async function confirmArchive(id) {
-    try {
-      await archiveCampaign(id)
-      setCampaigns(prev => prev.filter(c => c.id !== id))
-    } catch (e) {
-      setErr(e.message || 'Failed to archive campaign')
-    }
-    setArchiving(null)
-  }
-
+  const selected = campaigns.find(c => c.id === selectedId)
   return (
     <div className="screen">
       <Back onClick={() => go(SC.HOME)} />
-      <div className="screen-head">
-        <h2 className="screen-h2">Campaigns</h2>
-        <button className="add-btn" onClick={() => go(SC.NEW)} aria-label="Create new">+</button>
-      </div>
-      <p className="screen-sub">Select a brief or create new</p>
-
-      {err && <div className="error-box">{err}</div>}
-
-      <SecLabel idx="01" title="Active Briefs" />
-      {campaigns.map(c => (
-        <button key={c.id} className="camp-card"
-          onClick={() => { if (endHold() || archiving) return; setCam(c); go(SC.SRC); }}
-          onTouchStart={() => startHold(c.id)}
-          onTouchEnd={() => endHold()}
-          onTouchMove={() => { clearTimeout(timerRef.current); timerRef.current = null }}
-          onMouseDown={() => startHold(c.id)}
-          onMouseUp={() => endHold()}
-        >
-          {archiving === c.id ? (
-            <div className="camp-card-archive">
-              <div className="camp-archive-label">ARCHIVE THIS CAMPAIGN?</div>
-              <div className="camp-archive-actions">
-                <HudBtn kind="ghost" onClick={(e) => { e.stopPropagation(); confirmArchive(c.id) }}>CONFIRM</HudBtn>
-                <HudBtn kind="ghost" onClick={(e) => { e.stopPropagation(); setArchiving(null) }}>CANCEL</HudBtn>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="camp-card-top">
-                <span className="camp-name">{c.name}</span>
-                <div className="camp-card-actions">
-                  <button className="camp-preview-btn"
-                    onClick={(e) => { e.stopPropagation(); setPreview(c) }}
-                    aria-label="Preview checklist">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  </button>
-                  <Pill kind="ok">ACTIVE</Pill>
-                </div>
-              </div>
-              <div className="camp-desc">{c.description || c.name}</div>
-              <div className="camp-meta">
-                <span>{(c.items || c.checklist || []).length} CHECKPOINTS</span>
-              </div>
-              <span className="camp-arrow">{'↗'}</span>
-            </>
-          )}
-        </button>
-      ))}
-
-      {!err && loading && (
-        <div className="error-box" style={{ borderColor: 'var(--border)', color: 'var(--mid)', background: 'var(--panel)' }}>
-          Loading campaigns...
-        </div>
-      )}
-      {!err && !loading && campaigns.length === 0 && (
-        <div className="error-box" style={{ borderColor: 'var(--border)', color: 'var(--mid)', background: 'var(--panel)' }}>
-          No campaigns yet
-        </div>
-      )}
-
+      <h2 className="screen-h2">Requirements</h2>
+      <p className="screen-sub">Choose the requirements for your video check</p>
+      {err && <div className="error-box" role="alert">{err}</div>}
+      {loading ? <p className="screen-sub">Loading requirements…</p> : <>
+        <label className="field-label" htmlFor="requirements">REQUIREMENTS</label>
+        <select id="requirements" className="field-input requirements-select" value={selectedId}
+          onChange={e => {
+            if (e.target.value === '__upload_other__') { go(SC.NEW); return }
+            setSelectedId(e.target.value)
+          }}>
+          {!campaigns.length && <option value="">No requirements yet</option>}
+          {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          <option value="__upload_other__">＋ Upload other requirements…</option>
+        </select>
+        {selected && <div className="requirements-preview">
+          <div className="camp-desc">{selected.description || selected.name}</div>
+          <button className="camp-preview-btn" onClick={() => setPreview(selected)} aria-label="Preview requirements">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        </div>}
+        <HudBtn kind="primary" disabled={!selected} style={{ marginTop: 24 }}
+          onClick={() => { setCam(selected); go(uploadMode ? SC.ROLL : SC.SRC) }}>CONTINUE</HudBtn>
+      </>}
       {preview && <CampaignPreviewOverlay campaign={preview} onClose={() => setPreview(null)} />}
     </div>
   )

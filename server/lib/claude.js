@@ -8,7 +8,7 @@ export function parseClaudeMessage(msg) {
   return JSON.parse(msg.content.filter(b => b.type === 'text').map(b => b.text).join(''))
 }
 
-export async function structuredClaude({ content, schema, signal }) {
+export async function structuredClaude({ content, schema, signal, type = 'deep-integration' }) {
   const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY })
   const stream = client.beta.messages.stream({
     model: CLAUDE_MODEL, max_tokens: 32000,
@@ -17,6 +17,6 @@ export async function structuredClaude({ content, schema, signal }) {
     messages: [{ role: 'user', content }],
   }, { signal })
   const msg = await stream.finalMessage()
-  logApiUsage({ type: 'deep-integration', usage: msg.usage })
+  logApiUsage({ type, usage: msg.usage })
   return { data: parseClaudeMessage(msg), usage: msg.usage }
 }

@@ -1,67 +1,83 @@
-import React, { useRef, useState } from 'react'
+import React, { useRef, useState, useEffect } from 'react'
 import { Back, HudBtn } from '../components/ui.jsx'
+import VideoMeta from '../components/VideoMeta.jsx'
+import { uploadInChunks } from '../api.js'
 
-const MAX_SIZE = 3 * 1024 * 1024 * 1024
+const MAX_SIZE = 3 * 1024 ** 3
 
-export default function CameraRollScreen({ go, SC, picked, setPicked }) {
+export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, setUploadId, uploadState, setUploadState, meta, setMeta, uploadMode }) {
   const fileRef = useRef(null)
-  const [sizeErr, setSizeErr] = useState(false)
+  const controller = useRef(null)
+  const [dragging, setDragging] = useState(false)
+  const [sizeErr, setSizeErr] = useState('')
+  useEffect(() => () => {
+    controller.current?.abort()
+    setUploadState(s => s.status === 'uploading' ? { ...s, status: 'cancelled' } : s)
+  }, [])
 
-  const handleFile = (e) => {
-    const f = e.target.files?.[0]
-    if (!f) return
-    if (f.size > MAX_SIZE) {
-      setSizeErr(true)
+  async function handleFile(file) {
+    if (!file) return
+    if (file.size > MAX_SIZE || !file.size) {
+      setSizeErr(file.size ? 'File exceeds 3 GB limit. Choose a smaller video.' : 'Video file is empty.')
       return
     }
-    setSizeErr(false)
-    setPicked(f)
+    controller.current?.abort()
+    const active = new AbortController()
+    controller.current = active
+    setSizeErr('')
+    setPicked(file)
+    setUploadId(null)
+    setUploadState({ status: 'uploading', progress: 0, error: null })
+    try {
+      const id = await uploadInChunks(file, { signal: active.signal, onProgress: progress => {
+        if (!active.signal.aborted) setUploadState({ status: 'uploading', progress, error: null })
+      } })
+      if (active.signal.aborted) return
+      setUploadId(id)
+      setUploadState({ status: 'complete', progress: 1, error: null })
+    } catch (error) {
+      if (active.signal.aborted) return
+      setUploadState(s => ({ ...s, status: 'error', error: error.message }))
+    }
   }
 
+  function cancelUpload() {
+    controller.current?.abort()
+    setUploadId(null)
+    setUploadState(s => ({ ...s, status: 'cancelled', error: null }))
+  }
+  const progress = Math.round(uploadState.progress * 100)
+  const uploading = uploadState.status === 'uploading'
+  const ready = uploadState.status === 'complete' && !!uploadId
   return (
     <div className="screen">
-      <Back onClick={() => go(SC.SRC)} />
-      <h2 className="screen-h2">Camera Roll</h2>
-      <p className="screen-sub">Select a video from your device</p>
-
+      <Back onClick={() => go(uploadMode ? SC.CAMP : SC.SRC)} />
+      <h2 className="screen-h2">Upload Video</h2>
+      <p className="screen-sub">Choose a video or drag and drop · Up to 3 GB</p>
       <input ref={fileRef} type="file" accept="video/*" style={{ display: 'none' }}
-        onChange={handleFile} />
-
-      <button
-        className={`field-drop ${picked ? 'has-file' : ''}`}
+        onChange={e => { handleFile(e.target.files?.[0]); e.target.value = '' }} />
+      <button className={`field-drop ${picked ? 'has-file' : ''} ${dragging ? 'is-dragging' : ''}`}
         onClick={() => fileRef.current?.click()}
-        style={{ marginBottom: 16 }}
-      >
-        {picked ? (
-          <>
-            <span className="drop-tick">{'✓'} {picked.name}</span>
-            <span className="drop-sub">
-              {(picked.size / (1024 * 1024)).toFixed(1)}MB · TAP TO REPLACE
-            </span>
-          </>
-        ) : (
-          <>
-            <span className="drop-icon">&#9654;</span>
-            <span className="drop-main">Tap to select video</span>
-            <span className="drop-sub">MP4 · MOV · WEBM</span>
-          </>
-        )}
+        onDragOver={e => { e.preventDefault(); setDragging(true) }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={e => { e.preventDefault(); setDragging(false); handleFile(e.dataTransfer.files?.[0]) }}>
+        <span className="drop-main">{picked ? picked.name : 'Tap to select or drop video'}</span>
+        <span className="drop-sub">{picked ? 'TAP TO REPLACE' : 'MP4 · MOV · WEBM'}</span>
+        {picked && <div className="upload-progress" role="status" aria-live="polite">
+          <span>{uploading ? `UPLOADING ${progress}%` : ready ? 'UPLOAD COMPLETE' : uploadState.status === 'cancelled' ? 'UPLOAD CANCELLED' : 'UPLOAD NOT COMPLETE'} · {Math.round(picked.size * uploadState.progress / 1024 ** 2)}/{Math.round(picked.size / 1024 ** 2)} MB</span>
+          <div className="upload-track"><div style={{ width: `${progress}%` }} /></div>
+          {uploading && progress === 100 && <span>FINALIZING UPLOAD…</span>}
+        </div>}
       </button>
-
-      {sizeErr && (
-        <div className="error-box" style={{ marginTop: 12 }}>
-          File exceeds 3 GB limit. Choose a smaller video.
-        </div>
-      )}
-
-      {picked && (
-        <HudBtn kind="primary" style={{ marginTop: 16 }} onClick={() => go(SC.LOAD)}>
-          <span className="scan-btn-content">
-            <span className="scan-btn-label">RUN SCAN</span>
-            <span className="scan-btn-file">"{picked.name.length > 30 ? picked.name.slice(0, 28) + '…' : picked.name}"</span>
-          </span>
-        </HudBtn>
-      )}
+      {sizeErr && <div className="error-box" role="alert">{sizeErr}</div>}
+      {uploadState.error && <div className="error-box" role="alert">{uploadState.error}</div>}
+      {picked && <>
+        <p className="form-foot">Keep this screen open while uploading</p>
+        <VideoMeta meta={meta} setMeta={setMeta} />
+        {uploading && <HudBtn kind="ghost" onClick={cancelUpload}>CANCEL UPLOAD</HudBtn>}
+        {['error', 'cancelled'].includes(uploadState.status) && <HudBtn kind="ghost" onClick={() => handleFile(picked)}>RETRY UPLOAD</HudBtn>}
+        <HudBtn disabled={!ready} kind="primary" style={{ marginTop: 16 }} onClick={() => go(SC.LOAD)}>RUN SCAN</HudBtn>
+      </>}
     </div>
   )
 }

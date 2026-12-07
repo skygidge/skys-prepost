@@ -52,7 +52,7 @@ export async function submitBugReport(report, screenshot) {
 
 export function analyzeSSE(payload, onProgress) {
   let settled = false
-  const params = new URLSearchParams({
+  const params = new URLSearchParams(payload.jobId ? { jobId: payload.jobId } : {
     url: payload.url,
     campaignId: payload.campaignId,
     stream: '1',
@@ -65,6 +65,7 @@ export function analyzeSSE(payload, onProgress) {
     rejectFn = reject
 
     es.addEventListener('progress', (e) => {
+      if (settled) return
       try {
         const data = JSON.parse(e.data)
         onProgress(data)
@@ -72,6 +73,7 @@ export function analyzeSSE(payload, onProgress) {
     })
 
     es.addEventListener('result', (e) => {
+      if (settled) return
       settled = true
       es.close()
       try {
@@ -113,6 +115,70 @@ export function analyzeSSE(payload, onProgress) {
   }
 
   return promise
+}
+
+export function streamJob(jobId, onProgress) {
+  return analyzeSSE({ jobId }, onProgress)
+}
+
+async function postJSON(path, payload, signal) {
+  const res = await fetch(`${BASE}/analyze/${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload), signal,
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`)
+  return data
+}
+
+export async function createJob(payload, { signal } = {}) {
+  const data = await postJSON('jobs', payload, signal)
+  if (!data.jobId) throw new Error('Server did not return a job ID')
+  return data.jobId
+}
+
+function abortableDelay(ms, signal) {
+  return new Promise((resolve, reject) => {
+    signal?.throwIfAborted()
+    const onAbort = () => { clearTimeout(timer); reject(signal.reason) }
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', onAbort); resolve() }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+export async function uploadInChunks(file, { onProgress = () => {}, signal } = {}) {
+  signal?.throwIfAborted()
+  if (file.size > 3 * 1024 ** 3) throw new Error('File exceeds 3 GB limit')
+  if (!file.size) throw new Error('Video file is empty')
+  const chunkSize = 8 * 1024 * 1024
+  const uploadId = crypto.randomUUID()
+  const total = Math.ceil(file.size / chunkSize)
+  onProgress(0)
+  for (let index = 0; index < total; index++) {
+    const end = Math.min((index + 1) * chunkSize, file.size)
+    const body = file.slice(index * chunkSize, end)
+    for (let attempt = 0; ; attempt++) {
+      signal?.throwIfAborted()
+      try {
+        const params = new URLSearchParams({ uploadId, index, total })
+        const res = await fetch(`${BASE}/analyze/upload-chunk?${params}`, {
+          method: 'POST', body, headers: { 'Content-Type': 'application/octet-stream' }, signal,
+        })
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}))
+          throw new Error(data.error || `Chunk upload failed (${res.status})`)
+        }
+        break
+      } catch (error) {
+        signal?.throwIfAborted()
+        if (error.name === 'AbortError' || attempt >= 3) throw error
+        await abortableDelay([1000, 3000, 6000][attempt], signal)
+      }
+    }
+    onProgress(end / file.size)
+  }
+  await postJSON('upload-complete', { uploadId, total, size: file.size, name: file.name }, signal)
+  return uploadId
 }
 
 export function analyzeUpload(file, campaignId, onProgress) {

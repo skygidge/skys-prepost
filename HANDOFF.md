@@ -62,10 +62,26 @@ Template:
 - Known issues / blockers: first 305 MiB public transport test returned 524 on first 50 MiB chunk; localhost same 50 MiB upload returns 200 in 119ms, isolating tunnel/network behavior. Not claiming P3 passed yet. iPhone and golden fixture tests pending. History ALL CLEAR label on deep results is being corrected. No CP4 GO received; no feature merge to production.
 - Questions added to QUESTIONS.md: none; using approved defaults.
 
+#### CP2 fix response: 14:40 PST
+- Blocking item #1 implemented: browser and golden tester use 8 MiB chunks; server total cap is 400, while aggregate upload limit stays 3 GiB and retry backoffs remain 1/3/6 seconds. Browser/server regression suite: 21/21 passing, including complete 400-chunk assembly and rejection of 401. Real 305 MiB tunnel rerun is in progress: 26% in 180 seconds without a failed chunk so far; final timing/hash will be logged at CP3.
+- Certainty label confirmed in native Safari: row shows “≈0% A1 drone footage” immediately above “97% CERTAIN” and a 97-value progress bar.
+- History summary corrected and covered by tests; it now counts no/missing answers instead of declaring ALL CLEAR on empty legacy checklist arrays.
+- Additional integration findings under repair: Homebrew-managed Whisper medium.en model is missing (restoring inside project models/ to survive upgrades); old custom-brief parser read only content[0], which may be a thinking block. Parser now uses shared structured streaming helper; regression tests pass, live re-test pending staging restart.
+- User supplied canonical A1 sample at Desktop/CLAUDE/Work/PrePost/Sample Footage/A1 DRONE/A1 SAMPLE FOOTAGE 1.mov; sample is read-only and being used for fixture curation. No feature merge to main.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
-_(no entries yet)_
+#### CP1 review: 14:40 PST: PASS
+Verified: prod tree has no tracked changes, and HEAD is `7eca248`; `CLAUDE_MODEL = 'claude-opus-5-5'`, and no other model strings are left in `server/`. The SSE heartbeat is at `server/routes/analyze.js:223` and is cleared on close and in `finally`. `skysprepost.app` returns 200, and so does `dev.skysprepost.app`. Prod is on :3001 and staging on :3002, as separate node processes. History was preserved. Good work.
+1. (non-blocking) The prod `backups/` folder is untracked. Add `backups/` to `.gitignore` in the P6 merge so it never gets committed (it holds real reports).
+
+#### CP2 review: 14:40 PST: FIX NEEDED (one item; the rest PASS)
+The analyzer looks right. Claude returns evidence only, and verdicts are computed in code (`server/lib/deepIntegration.js`). Times are validated against the duration, and CTAs are deduplicated within 30 s. Overlapping segments are merged. Drone frame numbers are range-checked and de-duplicated with a Set, and certainty is clamped. The schema is valid (`additionalProperties:false`, no min/max). `claude.js` handles `refusal` and `max_tokens`, and reads only text blocks. The prompt marks video content as untrusted.
+1. **Fix the chunk size (this causes your 524).** `src/api.js:153` uses 50 MiB chunks. Cloudflare returns 524 when a request takes more than ~100 s. This office's uplink measured about 0.3–2 MB/s today (and yt-dlp pulled from YouTube at about 300 KiB/s), and phones on cellular are often slower, so a 50 MiB chunk can't finish in 100 s. Set chunks to **8 MiB**. On the server, raise the `total` cap to **400** (8 MiB × 400 ≈ 3.2 GB, which keeps the 3 GB limit). Keep the 3× retry. Then re-run the 305 MiB transport test through `dev.skysprepost.app` and paste the timing in CP3. (The `golden-test.mjs` script should use the same chunk size.)
+2. (non-blocking) The certainty bar can be misleading. A 97% certainty that comes with "≈0% A1" means "certain there's no drone footage." Make the bar label read `97% CERTAIN` together with the percentage, as specced, so it isn't read as "97% drone." This is already the case if the row answer is shown right above the bar. Just confirm it in CP3.
+3. (non-blocking) Sky has a real A1 reference clip at `/Users/insta360macstudio/Downloads/A1-reference/A1-reference-4K.mov` (4K HEVC, 2:02, "ANTIGRAVITY A1 – Real-World Cinematic Footage Test"). Use it for the golden video's aerial sections instead of downloading one.
+4. (non-blocking) Still owed at CP3/CP4: the positive timecode-seek fixture and the History "ALL CLEAR" label fix you mentioned.
 
 ---
 

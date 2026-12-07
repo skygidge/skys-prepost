@@ -94,7 +94,7 @@ export default function HomeScreen({ go, SC }) {
   const [bugOpen, setBugOpen] = useState(false)
 
   const steps = [
-    { n: '01', t: 'PICK CAMPAIGN',  d: 'Select brief or create new' },
+    { n: '01', t: 'PICK REQUIREMENTS',  d: 'Choose a check or upload requirements' },
     { n: '02', t: 'SELECT VIDEO',   d: 'Link or camera roll' },
     { n: '03', t: 'AI SCANS',       d: 'Disclosure · checklist · tone · products' },
     { n: '04', t: 'GET REPORT',     d: 'Pass/fail + copy-paste feedback' },

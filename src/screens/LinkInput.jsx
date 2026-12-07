@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { Back, HudBtn, Kicker } from '../components/ui.jsx'
+import VideoMeta from '../components/VideoMeta.jsx'
 
 function isValidUrl(str) {
   if (!str.trim()) return false
@@ -11,7 +12,7 @@ function isValidUrl(str) {
   }
 }
 
-export default function LinkInputScreen({ go, SC, url, setUrl }) {
+export default function LinkInputScreen({ go, SC, url, setUrl, meta, setMeta }) {
   const valid = useMemo(() => isValidUrl(url), [url])
   const showError = url.trim().length > 0 && !valid
 
@@ -27,6 +28,7 @@ export default function LinkInputScreen({ go, SC, url, setUrl }) {
           value={url} onChange={e => setUrl(e.target.value)} />
       </div>
       {showError && <div className="link-error">Enter a valid URL starting with http:// or https://</div>}
+      <VideoMeta meta={meta} setMeta={setMeta} />
 
       <HudBtn disabled={!valid} kind="primary" style={{ marginTop: 18 }}
         onClick={() => go(SC.LOAD)}>ANALYZE</HudBtn>

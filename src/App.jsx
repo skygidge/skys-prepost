@@ -14,7 +14,7 @@ import ResultsScreen from './screens/Results.jsx'
 const SC = { HOME: 0, CAMP: 1, NEW: 2, SRC: 3, LINK: 4, ROLL: 5, LOAD: 6, RES: 7, HIST: 8, ADMIN: 9 }
 
 const PAGE_LABELS = {
-  [SC.HOME]: 'HOME', [SC.CAMP]: 'CAMPAIGNS', [SC.NEW]: 'NEW',
+  [SC.HOME]: 'HOME', [SC.CAMP]: 'REQUIREMENTS', [SC.NEW]: 'NEW',
   [SC.SRC]: 'SOURCE', [SC.LINK]: 'LINK', [SC.ROLL]: 'ROLL',
   [SC.LOAD]: 'SCAN', [SC.RES]: 'REPORT', [SC.HIST]: 'HISTORY',
   [SC.ADMIN]: 'ADMIN',
@@ -23,7 +23,7 @@ const PAGE_LABELS = {
 // Hash routes — only persist top-level screens (not mid-flow screens like LOAD/SRC)
 const HASH_TO_SC = {
   '': SC.HOME, home: SC.HOME, briefs: SC.CAMP, campaigns: SC.CAMP,
-  new: SC.NEW, history: SC.HIST, admin: SC.ADMIN,
+  new: SC.NEW, history: SC.HIST, admin: SC.ADMIN, upload: SC.CAMP, check: SC.CAMP,
 }
 const SC_TO_HASH = {
   [SC.HOME]: '', [SC.CAMP]: 'briefs', [SC.NEW]: 'new',
@@ -71,6 +71,10 @@ export default function App() {
   const [cam, setCam] = useState(null)
   const [url, setUrl] = useState('')
   const [picked, setPicked] = useState(null)
+  const [uploadId, setUploadId] = useState(null)
+  const [uploadState, setUploadState] = useState({ progress: 0, status: 'idle', error: null })
+  const [meta, setMeta] = useState({ title: '', description: '' })
+  const [uploadMode, setUploadMode] = useState(() => window.location.hash.toLowerCase() === '#upload')
   const [result, setResult] = useState(null)
   const [about, setAbout] = useState(false)
   const [toast, setToast] = useState(null)
@@ -86,33 +90,49 @@ export default function App() {
     if (s === SC.HOME || s === SC.CAMP || s === SC.HIST) {
       setUrl('')
       setPicked(null)
+      setUploadId(null)
+      setUploadState({ progress: 0, status: 'idle', error: null })
+      setMeta({ title: '', description: '' })
+    }
+    if (s === SC.HOME || s === SC.HIST) {
+      setUploadMode(false)
+      setCam(null)
     }
     setScr(s)
-    const hash = SC_TO_HASH[s] ?? ''
+    const hash = uploadMode && NAV_MAP[s] === SC.CAMP ? 'upload' : SC_TO_HASH[s] ?? ''
     window.history.replaceState(null, '', hash ? `#${hash}` : window.location.pathname)
-  }, [])
+  }, [uploadMode])
 
   // Listen for browser back/forward
   useEffect(() => {
-    const onHash = () => setScr(readHash())
+    const onHash = () => {
+      setUploadMode(window.location.hash.toLowerCase() === '#upload')
+      setCam(null)
+      setScr(readHash())
+      setUrl('')
+      setPicked(null)
+      setUploadId(null)
+      setUploadState({ progress: 0, status: 'idle', error: null })
+      setMeta({ title: '', description: '' })
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
   const navItems = [
     { id: SC.HOME, l: 'HOME' },
-    { id: SC.CAMP, l: 'BRIEFS' },
+    { id: SC.CAMP, l: 'CHECK' },
     { id: SC.HIST, l: 'HISTORY' },
   ]
 
   const screens = {
     [SC.HOME]: <HomeScreen go={go} SC={SC} />,
-    [SC.CAMP]: <CampaignsScreen go={go} SC={SC} setCam={setCam} />,
-    [SC.NEW]:  <NewCampaignScreen go={go} SC={SC} setToast={showToast} />,
+    [SC.CAMP]: <CampaignsScreen go={go} SC={SC} cam={cam} setCam={setCam} uploadMode={uploadMode} />,
+    [SC.NEW]:  <NewCampaignScreen go={go} SC={SC} setToast={showToast} setCam={setCam} />,
     [SC.SRC]:  <SourceScreen go={go} SC={SC} cam={cam} />,
-    [SC.LINK]: <LinkInputScreen go={go} SC={SC} url={url} setUrl={setUrl} />,
-    [SC.ROLL]: <CameraRollScreen go={go} SC={SC} picked={picked} setPicked={setPicked} />,
-    [SC.LOAD]: <LoadingScreen go={go} SC={SC} cam={cam} url={url} picked={picked} setResult={setResult} />,
+    [SC.LINK]: <LinkInputScreen go={go} SC={SC} url={url} setUrl={setUrl} meta={meta} setMeta={setMeta} />,
+    [SC.ROLL]: <CameraRollScreen go={go} SC={SC} picked={picked} setPicked={setPicked} uploadId={uploadId} setUploadId={setUploadId} uploadState={uploadState} setUploadState={setUploadState} meta={meta} setMeta={setMeta} uploadMode={uploadMode} />,
+    [SC.LOAD]: <LoadingScreen go={go} SC={SC} cam={cam} url={url} uploadId={uploadId} meta={meta} setResult={setResult} />,
     [SC.RES]:  <ResultsScreen go={go} SC={SC} result={result} />,
     [SC.HIST]: <HistoryScreen go={go} SC={SC} setResult={setResult} />,
     [SC.ADMIN]: <AdminScreen go={go} SC={SC} />,

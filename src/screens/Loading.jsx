@@ -1,19 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Kicker, ScoreRing, HudBtn } from '../components/ui.jsx'
-import { analyzeSSE, analyzeUpload } from '../api.js'
+import { createJob, streamJob } from '../api.js'
 
 const STEP_LABELS = [
   'Downloading', 'Frames', 'Transcript', 'Disclosure',
   'Checklist', 'Tone', 'Products', 'Report',
 ]
 
-export default function LoadingScreen({ go, SC, cam, url, picked, setResult }) {
+export default function LoadingScreen({ go, SC, cam, url, uploadId, meta, setResult }) {
   const [prog, setProg] = useState(0)
   const [step, setStep] = useState('Initializing...')
   const [error, setError] = useState(null)
   const [retrying, setRetrying] = useState(false)
-  const started = useRef(false)
   const cancelRef = useRef(null)
+  const runRef = useRef(0)
+  const timerRef = useRef(null)
 
   function startAnalysis() {
     // Cancel any existing analysis before retrying
@@ -22,63 +23,49 @@ export default function LoadingScreen({ go, SC, cam, url, picked, setResult }) {
     setError(null)
     setProg(0)
     setStep('Initializing...')
-    if (picked) {
-      runUpload()
-    } else if (url) {
-      runSSE()
+    if (cam?.id && (uploadId || url)) {
+      runJob()
     } else {
       setError('No video source selected')
     }
   }
 
   useEffect(() => {
-    if (started.current) return
-    started.current = true
     startAnalysis()
 
     return () => {
       if (cancelRef.current) cancelRef.current()
+      clearTimeout(timerRef.current)
     }
   }, [])
 
-  async function runSSE() {
-    try {
-      const promise = analyzeSSE(
-        { url, campaignId: cam.id },
-        (event) => {
-          if (event.step) setStep(event.step)
-          if (event.progress != null) setProg(event.progress)
-        }
-      )
-      cancelRef.current = promise.cancel
-      const result = await promise
-      setProg(100)
-      setStep('Complete')
-      setResult(result)
-      setTimeout(() => go(SC.RES), 400)
-    } catch (err) {
-      if (err.message === 'Cancelled') return
-      setError(err.message)
+  async function runJob() {
+    const run = ++runRef.current
+    const controller = new AbortController()
+    let stream
+    cancelRef.current = () => {
+      controller.abort()
+      stream?.cancel()
+      if (runRef.current === run) runRef.current++
     }
-  }
-
-  async function runUpload() {
     try {
-      const promise = analyzeUpload(
-        picked, cam.id,
+      const jobId = await createJob({ campaignId: cam.id, ...(uploadId ? { uploadId } : { url: url.trim() }), ...meta }, { signal: controller.signal })
+      if (controller.signal.aborted || runRef.current !== run) return
+      stream = streamJob(
+        jobId,
         (event) => {
           if (event.step) setStep(event.step)
           if (event.progress != null) setProg(event.progress)
         }
       )
-      cancelRef.current = promise.cancel
-      const result = await promise
+      const result = await stream
+      if (controller.signal.aborted || runRef.current !== run) return
       setProg(100)
       setStep('Complete')
       setResult(result)
-      setTimeout(() => go(SC.RES), 400)
+      timerRef.current = setTimeout(() => go(SC.RES), 400)
     } catch (err) {
-      if (err.name === 'AbortError' || err.message === 'Cancelled') return
+      if (controller.signal.aborted || runRef.current !== run || err.message === 'Cancelled') return
       setError(err.message)
     }
   }
@@ -108,7 +95,7 @@ export default function LoadingScreen({ go, SC, cam, url, picked, setResult }) {
         ) : (
           <>
             <div className="load-meta">
-              USUALLY 10-30 SECONDS · <span className="load-blink">{'●'}</span> LIVE
+              ANALYSIS MAY TAKE SEVERAL MINUTES · <span className="load-blink">{'●'}</span> LIVE
             </div>
             <div className="load-note">You can leave this app while scanning — results save to History automatically.</div>
             <div className="load-read-prompt">Bored? Read this while you wait</div>
@@ -131,6 +118,7 @@ export default function LoadingScreen({ go, SC, cam, url, picked, setResult }) {
             )
           })}
         </div>
+        {!error && <HudBtn kind="ghost" onClick={() => { cancelRef.current?.(); go(uploadId ? SC.ROLL : SC.LINK) }}>CANCEL SCAN</HudBtn>}
       </div>
     </div>
   )

@@ -15,7 +15,7 @@ const OWNED_FILE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 function fail(status, message, extra = {}) { throw Object.assign(new Error(message), { status, ...extra }) }
 function uuid(id) { if (typeof id !== 'string' || !UUID.test(id)) fail(400, 'Invalid upload ID'); return id.toLowerCase() }
 function integer(n) { return typeof n === 'number' ? Number.isSafeInteger(n) : typeof n === 'string' && /^(0|[1-9]\d*)$/.test(n) }
-function count(n) { if (!integer(n) || Number(n) < 1 || Number(n) > 200) fail(400, 'total must be an integer from 1 to 200'); return Number(n) }
+function count(n) { if (!integer(n) || Number(n) < 1 || Number(n) > 400) fail(400, 'total must be an integer from 1 to 400'); return Number(n) }
 async function fileStat(path) {
   try { const s = await lstat(path); return s.isFile() ? s : null } catch (e) { if (e.code === 'ENOENT') return null; throw e }
 }

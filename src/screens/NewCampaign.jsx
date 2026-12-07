@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react'
 import { Back, HudBtn } from '../components/ui.jsx'
 import { createCampaign } from '../api.js'
 
-export default function NewCampaignScreen({ go, SC, setToast }) {
+export default function NewCampaignScreen({ go, SC, setToast, setCam }) {
   const [name, setName] = useState('')
   const [brief, setBrief] = useState('')
   const [file, setFile] = useState(null)
@@ -14,9 +14,10 @@ export default function NewCampaignScreen({ go, SC, setToast }) {
   const handleSubmit = async () => {
     setLoading(true)
     try {
-      await createCampaign({ name: name.trim(), brief: brief.trim(), file })
+      const created = await createCampaign({ name: name.trim(), brief: brief.trim(), file })
+      setCam(created)
       setToast('CAMPAIGN CREATED')
-      setTimeout(() => { setToast(null); go(SC.CAMP); }, 1600)
+      go(SC.CAMP)
     } catch (err) {
       setToast(`ERROR: ${err.message}`)
       setTimeout(() => setToast(null), 3000)
@@ -39,7 +40,7 @@ export default function NewCampaignScreen({ go, SC, setToast }) {
   return (
     <div className="screen">
       <Back onClick={() => go(SC.CAMP)} />
-      <h2 className="screen-h2">New Campaign</h2>
+      <h2 className="screen-h2">Upload Other Requirements</h2>
       <p className="screen-sub">Upload a brief or type your own requirements</p>
 
       <label className="field-label">CAMPAIGN NAME</label>

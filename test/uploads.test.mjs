@@ -46,7 +46,7 @@ test('streams binary chunks in index order and handles concurrent retries exactl
 
 test('rejects unsafe IDs, noninteger indices, excessive counts and bounded sizes', async t => {
   const f = await fixture(t, { maxChunkBytes: 4 }), id = randomUUID()
-  for (const [uid, index, total] of [['../bad', 0, 1], [id, '1.2', 2], [id, '1e0', 2], [id, 0, 201], [id, 1, 1], [id, 0, 0]]) {
+  for (const [uid, index, total] of [['../bad', 0, 1], [id, '1.2', 2], [id, '1e0', 2], [id, 0, 401], [id, 1, 1], [id, 0, 0]]) {
     assert.equal((await f.chunk(uid, index, total, 'x')).status, 400)
   }
   assert.equal((await f.chunk(id, 0, 1, '12345')).status, 413)
@@ -54,6 +54,21 @@ test('rejects unsafe IDs, noninteger indices, excessive counts and bounded sizes
   assert.equal((await f.complete(id, 1, 3 * 1024 ** 3 + 1)).status, 413)
   assert.equal((await f.complete(id, 1, -1)).status, 400)
   assert.equal((await f.complete(id, 1, 0)).status, 400)
+})
+
+test('400 chunks are accepted and assembled with matching completion metadata; 401 is rejected', async t => {
+  const f = await fixture(t), id = randomUUID()
+  assert.equal((await f.chunk(id, 0, 401, 'x')).status, 400)
+  assert.equal((await f.complete(id, 401, 400)).status, 400)
+  assert.equal((await f.chunk(id, 399, 400, Buffer.from([143]))).status, 200)
+  // Small binary fixtures exercise the count boundary without allocating 3GiB.
+  await Promise.all(Array.from({ length: 399 }, (_, i) => writeFile(join(f.dir, `${id}.${i}.chunk`), Buffer.from([i % 256]))))
+  assert.equal((await f.complete(id, 400, 3 * 1024 ** 3 + 1)).status, 413)
+  assert.deepEqual(await f.complete(id, 400, 400), { status: 200, body: { uploadId: id, size: 400 } })
+  const entry = f.service.completedUploads.get(id)
+  assert.equal(entry.total, 400)
+  assert.equal(entry.chunks.length, 400)
+  assert.deepEqual(await readFile(entry.path), Buffer.from(Array.from({ length: 400 }, (_, i) => i % 256)))
 })
 
 test('incomplete assembly reports missing indices and size mismatch without destroying chunks', async t => {

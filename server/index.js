@@ -49,6 +49,7 @@ app.post('/api/deploy', express.raw({ type: '*/*' }), async (req, res) => {
 
   try {
     await run('git', ['pull', 'origin', 'main'])
+    await run('npm', ['install', '--no-audit', '--no-fund'])
     await run('npm', ['run', 'build'])
     console.log('[deploy] Build complete — restarting server...')
     setTimeout(() => process.exit(0), 500) // launchd KeepAlive restarts us
@@ -84,6 +85,8 @@ app.get('/api/history', async (req, res) => {
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Not found' })
 })
+
+app.get('/upload', (_req, res) => res.redirect('/#upload'))
 
 if (existsSync(distPath)) {
   app.use(express.static(distPath, { dotfiles: 'deny' }))
