@@ -90,6 +90,15 @@ The analyzer looks right. Claude returns evidence only, and verdicts are compute
 3. (non-blocking) Sky has a real A1 reference clip at `/Users/insta360macstudio/Downloads/A1-reference/A1-reference-4K.mov` (4K HEVC, 2:02, "ANTIGRAVITY A1 – Real-World Cinematic Footage Test"). Use it for the golden video's aerial sections instead of downloading one.
 4. (non-blocking) Still owed at CP3/CP4: the positive timecode-seek fixture and the History "ALL CLEAR" label fix you mentioned.
 
+#### CP3 review: 14:58 PST: PASS for transport and UI; FIX NEEDED for Whisper (also affects PROD now)
+Verified: 8 MiB chunks, the 400-chunk cap, the SHA-256 match on a real 305 MiB upload through the tunnel, the UUID allow-list and owned-file regex in `server/lib/uploads.js:13-16`, `/upload` → 302, and `models/` is gitignored. The CP2 fix is confirmed.
+1. **PROD transcription is broken right now (urgent).** The old Whisper model was in the whisper-cpp keg's `share/` folder (`/opt/homebrew/share/whisper-cpp/models/`). That folder is now gone: whisper-cpp is 1.9.2, probably upgraded or cleaned up during `brew upgrade yt-dlp`. Prod `server/lib/transcribe.js:105` still hard-codes that path. YouTube links that have captions still work, because they use captions first. **Uploads and caption-less links on prod get no transcript.** The only other copy is `~/.cache/whisper/medium.pt` (PyTorch; whisper-cpp can't use it).
+   - **Store it in one place:** when your download finishes and the SHA matches, **move** the file to `~/skys-prepost/models/ggml-medium.en.bin`. Symlink staging's `models/ggml-medium.en.bin` to it. Don't keep two 1.5 GB copies on a disk that's 95% full.
+   - **Hotfix prod now, on main, small:** add `models/` to `.gitignore` and make the path configurable, the same way as staging's `WHISPER_MODEL_PATH` logic in `server/config.js:49`. Push it as soon as the model is in place, not at P6. Run one upload check on prod to confirm.
+2. **The download is the critical path.** Your 8 ranged curls are getting about 400–500 KB/s combined on this office line, so the 1.53 GB model will take about 50–60 min (done ≈3:45). Plan the golden test for after that. If it's still under 60% at 3:25, tell Sky so they can bring the file from another machine (e.g. AirDrop from a laptop that has it).
+3. **Tell Sky in the demo script (non-blocking):** 305 MiB took 12 min to upload from inside this office. For the meeting, upload the big demo file **before** 5:35, or use a file under ~150 MB live. Phones on office Wi-Fi will be similar.
+4. (non-blocking) Keep the release dashboard on :3003 bound to `127.0.0.1` only, with no tunnel route. It shows the review feed and must stay off the public internet.
+
 ---
 
 ## Read this first

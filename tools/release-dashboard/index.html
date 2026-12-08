@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PrePost • Release desk</title>
+<style>
+:root{color-scheme:dark;font:16px/1.6 system-ui,sans-serif;background:#09131c;color:#e5f5ff}*{box-sizing:border-box}body{margin:0}main{max-width:1180px;margin:auto;padding:32px 24px}header{display:flex;justify-content:space-between;gap:20px;align-items:center}h1{font-size:clamp(28px,5vw,42px);margin:0}h2{font-size:20px;margin:0 0 12px}p{margin:8px 0}.muted,time{color:#adc5d6}.eyebrow{color:#95deff;letter-spacing:.13em;font-size:16px}.badge{border:1px solid #4b7188;border-radius:30px;padding:7px 15px;white-space:nowrap}.grid{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-top:24px}.card{background:#102331;border:1px solid #2d4b5f;border-radius:16px;padding:24px;min-width:0}.wide{grid-column:1/-1}#task{font-size:25px;line-height:1.4}.timeline{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.cp{border:1px solid #4b7188;border-radius:12px;padding:16px}.cp strong{display:block;font-size:22px}.cp small{display:block}.good{color:#9ce9cf}.warn{color:#ffd49a}progress{width:100%;height:18px;accent-color:#8edcff}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}li{margin:10px 0;overflow-wrap:anywhere}ul{padding-left:20px}details{border-top:1px solid #365569;padding:14px 0}summary{cursor:pointer;color:#b9e9ff}#connection{margin-top:12px}button{font:inherit;color:#09131c;background:#b8e8ff;border:0;border-radius:8px;padding:8px 15px;cursor:pointer}button:focus-visible,summary:focus-visible{outline:3px solid #ffd49a;outline-offset:4px}@media(max-width:720px){main{padding:24px 16px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.timeline{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.card{padding:20px}}
+.status-key{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:24px}.status-symbol{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:14px;min-width:95px}.status-symbol svg{width:26px;height:26px;overflow:visible}.blue{color:#78c8ff}.orange{color:#ffb65c}.red{color:#ff727f}.purple{color:#bf97ff}.gray{color:#adc5d6}.status-symbol.active svg{animation:breathe 2.6s ease-in-out infinite}.card-heading{display:flex;justify-content:space-between;align-items:start;gap:15px;margin-bottom:16px}.card-heading h2{margin:0}.step-progress{margin-top:18px}.step-progress span{display:block;color:#adc5d6;font-size:14px}.cp .status-symbol{margin-top:12px;align-items:flex-start;text-align:left}.review-progress{accent-color:#bf97ff}@keyframes breathe{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}@media(prefers-reduced-motion:reduce){.status-symbol.active svg{animation:none}}@media(max-width:600px){.status-key{grid-template-columns:repeat(2,1fr)}}
+</style></head><body><main>
+<header><div><div class="eyebrow">SKY'S PREPOST / RELEASE DESK</div><h1>Work in motion.</h1></div><span class="badge">Local only · read only</span></header>
+<p id="connection" role="status" aria-live="polite">Connecting to release status…</p>
+<section id="statusKey" class="status-key" aria-label="Status symbol meanings"></section>
+<div class="grid"><section class="card"><div class="card-heading"><h2>Current work</h2><div id="workSymbol"></div></div><p id="task">Waiting for the status feed</p><p id="checkpoint" class="muted"></p><p id="updated" class="muted"></p><pre id="progress"></pre><div class="step-progress"><progress id="workProgress" aria-label="Current step progress"></progress><span id="workProgressText"></span></div></section>
+<section class="card"><h2>ETA & uncertainty</h2><p id="eta">Not yet available</p><p id="confidence" class="muted"></p><p class="muted">Estimates are not release approval. CP4 requires an explicit GO.</p></section>
+<section class="card wide"><h2>Checkpoint review timeline</h2><div id="timeline" class="timeline"></div></section>
+<section class="card"><h2>Messages for Sky</h2><ul id="messages"></ul></section><section class="card"><h2>Blockers</h2><ul id="blockers"></ul></section>
+<section class="card wide"><div class="card-heading"><h2>Whisper model download</h2><div id="downloadSymbol"></div></div><progress id="download" max="1533774781" value="0" aria-label="Model download bytes"></progress><p id="downloadText"></p><p class="muted">Estimated from bytes in range-0.bin through range-7.bin and earliest file creation time. Average rate includes pauses; byte count does not verify model integrity.</p></section>
+<section class="card wide"><div class="card-heading"><h2>Reviewer activity</h2><div id="reviewSymbol"></div></div><progress id="reviewProgress" class="review-progress" aria-label="Claude review in progress" hidden></progress><p id="reviewStatus" class="muted"></p><div id="reviews"></div></section></div><p class="muted">Refreshes every 10 seconds. <button id="refresh" type="button">Refresh now</button></p>
+</main><script type="module">
+import { newestMessages, workStatus } from '/presentation.mjs';
+const el = id => document.getElementById(id);
+const show = value => typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value, null, 2);
+const set = (id, value) => el(id).textContent = show(value);
+function list(id, values, fallback) { const rows = Array.isArray(values) ? values : values ? [values] : []; el(id).replaceChildren(); for (const value of rows.length ? rows : [fallback]) { const li = document.createElement('li'); li.textContent = value && typeof value === 'object' && 'text' in value ? [value.at, value.text].filter(Boolean).join(' · ') : show(value); el(id).append(li); } }
+function statusSymbol(key) {
+ const s=workStatus(key), box=document.createElement('div'); box.className='status-symbol '+s.color+(s.animated?' active':'');
+ const icon=document.createElementNS('http://www.w3.org/2000/svg','svg'); icon.setAttribute('viewBox','0 0 24 24'); icon.setAttribute('aria-hidden','true');
+ const shape=document.createElementNS(icon.namespaceURI,'path');
+ shape.setAttribute('d',key==='failure'?'M5 5L19 19M19 5L5 19':key==='input'?'M12 2L22 12L12 22L2 12Z':key==='claude'?'M3 3H14V14H3ZM10 10H21V21H10Z':'M12 3A9 9 0 1 1 11.99 3Z');
+ shape.setAttribute('fill','none');shape.setAttribute('stroke','currentColor');shape.setAttribute('stroke-width','2');icon.append(shape);
+ const label=document.createElement('span');label.textContent=s.label;box.append(icon,label);return box;
+}
+for(const key of ['ongoing','input','failure','claude']){const symbol=statusSymbol(key);symbol.classList.remove('active');el('statusKey').append(symbol);}
+let loading = false;
+async function refresh() {
+ if (loading) return; loading = true;
+ try {
+  const response = await fetch('/api/status', { cache: 'no-store' }); if (!response.ok) throw new Error('HTTP ' + response.status);
+  const s = await response.json();
+  set('connection', s.feedError || 'Connected · checked ' + new Date(s.checkedAt).toLocaleTimeString());
+  set('task', s.currentTask || 'Waiting for parent status update');
+  set('checkpoint', 'Current: ' + show(s.checkpoint || 'not supplied') + ' · Target: ' + show(s.targetCheckpoint || 'not supplied'));
+  set('updated', s.updatedAt ? 'Feed updated: ' + s.updatedAt : 'Feed update time unavailable');
+  set('progress', s.progress);
+  set('eta', [s.eta?.label, Number.isFinite(s.eta?.minutes) ? s.eta.minutes + ' min (estimated)' : ''].filter(Boolean).join(' · ') || 'ETA unavailable');
+  set('confidence', 'Confidence: ' + show(s.eta?.confidence || 'not supplied'));
+  list('messages', newestMessages(s.messages || []), 'No messages yet.'); list('blockers', s.blockers, 'No blockers reported in the feed.');
+  el('workSymbol').replaceChildren(statusSymbol(s.workStatus || 'ongoing'));
+  el('timeline').replaceChildren();
+  for (const cp of s.checkpoints || []) { const box = document.createElement('div'); box.className = 'cp'; const title = document.createElement('strong'); title.textContent = 'CP' + cp.checkpoint; const verdict = document.createElement('span'); verdict.textContent = cp.status; verdict.className = ['PASS','GO'].includes(cp.status) ? 'good' : 'warn'; const time = document.createElement('small'); time.textContent = cp.checkedAt ? 'Reviewed ' + cp.checkedAt : 'Awaiting review'; const pending=(s.reviewPending || []).includes(cp.checkpoint);const key=pending?'claude':['FIX NEEDED','NO-GO'].includes(cp.status)?'failure':['PASS','GO'].includes(cp.status)?'completed':'pending';box.append(title, verdict, time,statusSymbol(key));if(pending){const bar=document.createElement('progress');bar.className='review-progress';bar.setAttribute('aria-label','CP'+cp.checkpoint+' awaiting Claude');box.append(bar)}el('timeline').append(box); }
+  const d = s.download; el('download').value = Math.min(d.bytes, d.expectedBytes);
+  const downloading=d.bytes<d.expectedBytes;el('downloadSymbol').replaceChildren(statusSymbol(downloading?'ongoing':'completed'));
+  if(downloading){el('workProgress').max=d.expectedBytes;el('workProgress').value=d.bytes;set('workProgressText','Current step: restoring Whisper model · '+Math.floor(d.bytes/d.expectedBytes*100)+'%');}else{el('workProgress').removeAttribute('value');set('workProgressText','Current work in progress · percentage not yet measurable');}
+  const withClaude=(s.reviewPending || []).length>0;el('reviewSymbol').replaceChildren(statusSymbol(withClaude?'claude':'completed'));el('reviewProgress').hidden=!withClaude;
+  set('downloadText', (d.bytes / 1e6).toFixed(1) + ' / ' + (d.expectedBytes / 1e6).toFixed(1) + ' MB · ' + d.partsPresent + '/8 parts · Estimated remaining: ' + (d.etaMinutes == null ? 'unknown' : Math.ceil(d.etaMinutes) + ' min') + (d.bytesPerSecond ? ' · ' + (d.bytesPerSecond / 1e6).toFixed(2) + ' MB/s average' : ''));
+  set('reviewStatus', s.reviewError || 'Verbatim entries from the current HANDOFF review log; latest entry controls each checkpoint.');
+  el('reviews').replaceChildren();
+  for (const r of s.reviews || []) { const details = document.createElement('details'); const summary = document.createElement('summary'); summary.textContent = 'CP' + r.checkpoint + ' · ' + r.verdict + ' · ' + r.checkedAt; const text = document.createElement('pre'); text.textContent = r.text; details.append(summary, text); el('reviews').append(details); }
+ } catch (error) { set('connection', 'Disconnected — displayed data may be stale. ' + error.message); } finally { loading = false; }
+}
+el('refresh').addEventListener('click', refresh); refresh(); setInterval(refresh, 10000);
+</script></body></html>

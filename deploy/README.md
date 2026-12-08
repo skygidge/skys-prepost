@@ -32,8 +32,9 @@ Keep the full-precision `ggml-medium.en.bin` in the project's gitignored `models
 folder, or set `WHISPER_MODEL_PATH` in the local `.env` to a persistent file.
 The app prefers the project model and retains the old Homebrew location as a fallback.
 After installing the model, restart the server so it resolves the new location.
-Copy the model separately when moving staging to production: it is intentionally
-not in Git and must never be replaced with the tiny Homebrew test model.
+Keep one verified copy in production `~/skys-prepost/models/ggml-medium.en.bin`
+and symlink staging's `models/ggml-medium.en.bin` to it to conserve disk. It is
+intentionally not in Git and must never be replaced with the tiny Homebrew test model.
 The upstream medium.en file is 1,533,774,781 bytes with SHA-256
 `cc37e93478338ec7700281a7ac30a10128929eb8f427dda2e865faa8f6da4356`.
 Verify it before restarting; partial downloads use `.part` names and must not

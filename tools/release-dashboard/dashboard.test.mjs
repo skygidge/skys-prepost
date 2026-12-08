@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const mod = await import('./server.mjs').catch(() => ({}));
+test('reviews preserve NO-GO, checked time, verbatim text and ignore legacy', () => {
+  assert.equal(typeof mod.parseReviews, 'function');
+  const body = '#### CP4 review: 17:20 PST: NO-GO\nDo not GO yet.';
+  const r = mod.parseReviews('### Review log (Claude writes)\n' + body + '\n\n#### CP2 review: 16:00 PST: FIX NEEDED (rest PASS)\nFix.\n---\n#### CP5 review: 18:00 PST: GO\nlegacy');
+  assert.equal(r.length, 2);
+  assert.equal(r[0].verdict, 'NO-GO');
+  assert.equal(r[0].checkedAt, '17:20 PST');
+  assert.equal(r[0].text, body);
+  assert.equal(r[1].verdict, 'FIX NEEDED');
+  assert.deepEqual(mod.parseReviews('unrelated'), []);
+  assert.equal(mod.parseReviews('### Review log\n#### CP4 review: 17:25 PST: GO\nReady.')[0].verdict, 'GO');
+});
+test('mixed CP3 heading prioritizes FIX NEEDED over earlier PASS', () => {
+  const [review] = mod.parseReviews('### Review log\n#### CP3 review: 14:58 PST: PASS for transport and UI; FIX NEEDED for Whisper\nModel restoration pending.');
+  assert.equal(review.verdict, 'FIX NEEDED');
+  assert.equal(review.checkedAt, '14:58 PST');
+  const [blocked] = mod.parseReviews('### Review log\n#### CP4 review: 17:20 PST: PASS; GO discussed; FIX NEEDED; NO-GO\nWait.');
+  assert.equal(blocked.verdict, 'NO-GO');
+});
+test('HTTP whitelist, Host security, feed and estimated download metrics', async t => {
+  assert.equal(typeof mod.createDashboardServer, 'function');
+  const root = await mkdtemp(join(tmpdir(), 'dashboard-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'data')); await mkdir(join(root, 'models'));
+  await writeFile(join(root, 'data/release-status.json'), JSON.stringify({ currentTask: '<script>bad()</script>', checkpoint: 2 }));
+  await writeFile(join(root, 'HANDOFF.md'), '### Review log\n#### CP4 review: 17:20 PST: NO-GO\nWait.\n---\n');
+  await writeFile(join(root, 'models/range-0.bin'), Buffer.alloc(100));
+  await writeFile(join(root, 'models/other.bin'), Buffer.alloc(900));
+  const server = mod.createDashboardServer({ root });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  t.after(() => new Promise(r => server.close(r)));
+  const port = server.address().port;
+  const request = (path, headers = {}, method = 'GET') => new Promise((resolve, reject) => {
+    const req = http.request({ hostname: '127.0.0.1', port, path, headers, method }, res => {
+      let body = ''; res.on('data', c => body += c); res.on('end', () => resolve({ code: res.statusCode, headers: res.headers, body }));
+    }); req.on('error', reject); req.end();
+  });
+  const response = await request('/api/status');
+  assert.equal(response.code, 200);
+  const data = JSON.parse(response.body);
+  assert.equal(data.currentTask, '<script>bad()</script>');
+  assert.equal(data.checkpoints[3].status, 'NO-GO');
+  assert.equal(data.download.bytes, 100);
+  assert.equal(data.download.expectedBytes, 1533774781);
+  assert.equal(data.download.estimated, true);
+  assert.equal(response.headers['access-control-allow-origin'], undefined);
+  assert.match(response.headers['cache-control'], /no-store/);
+  assert.match(response.headers['content-security-policy'], /script-src 'self' 'unsafe-inline'/);
+  assert.equal((await request('/')).code, 200);
+  for (const host of ['evil.example', 'localhost.evil.example']) assert.equal((await request('/', { Host: host })).code, 403);
+  assert.equal((await request('/', { Host: 'localhost:' + port })).code, 200);
+  assert.equal((await request('/', { Origin: 'https://evil.example' })).code, 403);
+  for (const path of ['/.env', '/HANDOFF.md', '/../package.json', '/api/status?file=.env', '/index.html']) assert.equal((await request(path)).code, 404);
+  assert.equal((await request('/api/status', {}, 'POST')).code, 405);
+  await writeFile(join(root, 'data/release-status.json'), '{broken');
+  const bad = JSON.parse((await request('/api/status')).body);
+  assert.match(bad.feedError, /unavailable/i);
+  assert.equal(bad.checkpoints[3].status, 'NO-GO');
+});
