@@ -40,6 +40,27 @@ The upstream medium.en file is 1,533,774,781 bytes with SHA-256
 Verify it before restarting; partial downloads use `.part` names and must not
 be treated as usable models.
 
+## Production rebuild and webhook recovery
+
+The launchd server sets `NODE_ENV=production`. A bare `npm install` in that
+environment removes development dependencies, including Vite, which is required
+to build this app. Always explicitly retain build dependencies:
+
+```bash
+cd ~/skys-prepost
+npm install --include=dev --no-audit --no-fund
+npm run build
+launchctl kickstart -k gui/$(id -u)/com.skysprepost.server
+```
+
+Before pulling or restarting, confirm there are no active/queued analyses in
+`/api/admin/status`; a restart interrupts them. Preserve `.env`, `models/`,
+`data/`, campaigns and saved report media. Do not reset or clean runtime data.
+The webhook must run that same install command before building, then exit so
+launchd restarts it. A webhook HTTP200 only acknowledges receipt: check logs
+for successful install, build and restart, and verify the process actually changed.
+Do not deploy during the December7 demo freeze without Sky's explicit request.
+
 ## Reading logs
 
 ```bash
