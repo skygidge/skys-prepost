@@ -49,7 +49,22 @@ These answers supersede the earlier open wording. They are requirements for a fu
 - Q18: Already reviewer-approved and shipped: sequential 8 MiB chunks, up to400, total capped3 GiB. Not an unanswered question.
 - Q16: The old 95%-full finding is stale. The later release check showed70% used/273 GiB available. No cache cleanup is needed for this release, and other-app data remains outside scope without new authorization.
 
-## Remaining questions (do not repeat the confirmed answers above)
+## Follow-up answers — December 7, 2026, after the questionnaire
+
+- Official A1 feature list: **defer and bring up later**. Sky expects the list later; do not repeatedly ask during this session.
+- Cost: **accuracy takes priority; no app-enforced spending cap for now**. Keep a reviewable per-operation cost record. Existing usage logging provides estimates per API call but keeps only the last1000 entries; durable, clearly labeled cost reporting is a follow-up requirement. Do not confuse estimates with the actual Anthropic balance.
+- Report: **requirements only; no tone/sentiment or unrelated product inventory**. Disclosure remains a requirement as confirmed above.
+- Archived briefs: Sky said to save them somewhere in GitHub and not spend time on them. **Do not delete them.** Before publishing actual brief contents, confirm the intended destination/access because the current repository is public. This answer does not authorize publishing private runtime reports, footage, credentials or billing data.
+- Access protection: **defer that priority for now**. No new access-control work requested today.
+- Website: keep the mobile/desktop website, including desktop drag-and-drop. They are responsive views/routes of the same app, not separate hosting products. The long-term future of the separate dev testing copy was not clearly distinguished in Sky's answer; clarify later if needed, not repeatedly now.
+- Retention: **video files should be deleted after five days**. This is a requirement to implement/test later; no video purge was performed while recording answers. Deletion of saved report JSON was not requested.
+- Obsolete tooling: removal of the obsolete pip yt-dlp copy is authorized; retain the working Homebrew downloader and unrelated software/data. This is not blanket permission to delete anything described as old. **Completed:** user pip yt-dlp2025.10.14 uninstalled; its launcher no longer exists; Homebrew yt-dlp2026.12.06 remains installed. No server restart or unrelated cleanup was performed.
+- Threshold: **19.74% is acceptable**. Keep rounding before the20% comparison; strict unrounded rejection is not wanted.
+- Hosting: **stay on this Mac Studio for now**.
+- Separate request: check Mac Studio health and show where the actual Anthropic API credit balance can be viewed. Billing/usage data must remain out of this public Git repository.
+- Billing verification completed privately in the signed-in Anthropic Billing page. No billing amount, payment details or address is committed here. No funds were purchased or auto-reload settings changed by Codex.
+
+## Questionnaire history (answered or deferred above; do not ask again)
 
 1. **Official features (remaining part of Q4; saved at Sky's request):** Is there an official list of A1 features to check against, or should PrePost identify whichever features the creator discusses?
 2. **Analysis cost (Q8):** Should accuracy or lower cost take priority, and what spending limit should the app enforce?
