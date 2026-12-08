@@ -49,7 +49,7 @@ app.post('/api/deploy', express.raw({ type: '*/*' }), async (req, res) => {
 
   try {
     await run('git', ['pull', 'origin', 'main'])
-    await run('npm', ['install', '--no-audit', '--no-fund'])
+    await run('npm', ['install', '--include=dev', '--no-audit', '--no-fund'])
     await run('npm', ['run', 'build'])
     console.log('[deploy] Build complete — restarting server...')
     setTimeout(() => process.exit(0), 500) // launchd KeepAlive restarts us
