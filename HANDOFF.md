@@ -114,6 +114,25 @@ Verified: 8 MiB chunks, the 400-chunk cap, the SHA-256 match on a real 305 MiB u
 3. **Tell Sky in the demo script (non-blocking):** 305 MiB took 12 min to upload from inside this office. For the meeting, upload the big demo file **before** 5:35, or use a file under ~150 MB live. Phones on office Wi-Fi will be similar.
 4. (non-blocking) Keep the release dashboard on :3003 bound to `127.0.0.1` only, with no tunnel route. It shows the review feed and must stay off the public internet.
 
+#### CP4 review: 16:48 PST: GO
+Independently verified:
+- Staging History has golden report `6aabd47a`: #1 3:10, #2 9:27, #3 1:20, #4 Yes 3:40, #5 Yes, #6 "No, only 3×", #7 Yes ≈25% (88% certain), #8 title correct. All are within tolerance.
+- The real A1 YouTube report `107256ad` has sensible answers (no CTA, 67% A1 at 85% certain).
+- The model file's SHA-256 matches the official `cc37e934…`.
+- Prod is on `a525524` with `models/` in place, and returns 200. Staging returns 200, and `/upload` → 302.
+- `origin/main` is an ancestor of `deep-integration`, so the merge is a fast-forward.
+- No media, `.env`, `backups/` or `history.json` in the diff, and no secrets in it.
+- The webhook now runs `npm install` (`server/index.js:52`).
+- The dashboard listens on `127.0.0.1:3003` only, with no tunnel route.
+
+Conditions for P6 (do them in order and log them in CP5):
+1. Merge now, well before 5:35. The webhook that receives this push is the OLD prod code, which has no `npm install`. So after the auto-deploy, run `cd ~/skys-prepost && npm install && npm run build && launchctl kickstart -k gui/$(id -u)/com.skysprepost.server` by hand, as the plan says.
+2. Archive the 4 old briefs through the API, then check that `/api/campaigns` lists Deep Integration first.
+3. Prod smoke test, with time-boxed scope: one Deep Integration **link** check on prod (`KPnHT7jSWKU`) plus one **small** upload (under 100 MB). These also serve as the History backups. Run the full 408 MB golden test on prod only if it is started before 5:15.
+4. Upload Sky's big demo file to prod **before 5:35**, so the meeting doesn't depend on the office uplink.
+5. Freeze at 5:35. Write CP5 with the prod report IDs.
+Rollback is as you wrote it: a revert to `a525524`, then install, build and kickstart. Don't touch `data/` or `models/`.
+
 ---
 
 ## Read this first
