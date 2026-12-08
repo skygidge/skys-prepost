@@ -43,6 +43,27 @@ test('legacy renderer still displays checklist rows', async () => {
   assert.match(html, /1\/1 Passed/)
 })
 
+test('upload screen offers an inline YouTube alternative and enables a valid link', async () => {
+  const Upload = await component('./screens/CameraRoll.jsx')
+  const props={go(){},SC:{},picked:null,uploadState:{status:'idle',progress:0},meta:{title:'Link title',description:'Description'},setMeta(){},setUrl(){}}
+  const empty=renderToStaticMarkup(React.createElement(Upload,{...props,url:''}))
+  assert.match(empty,/Or paste a YouTube link/i)
+  const valid=renderToStaticMarkup(React.createElement(Upload,{...props,url:'https://youtu.be/jNQXAC9IVRw'}))
+  assert.match(valid,/Link title/)
+  assert.match(valid,/RUN SCAN/)
+  assert.doesNotMatch(valid,/disabled=""/)
+  const bad=renderToStaticMarkup(React.createElement(Upload,{...props,url:'https://youtube.com.evil.example/watch?v=abc'}))
+  assert.match(bad,/Enter a valid YouTube/)
+  assert.match(bad,/disabled=""/)
+})
+
+test('inline YouTube validation accepts video links but not other hosts or scripts', async () => {
+  const {isYouTubeUrl}=await loadModule('./screens/CameraRoll.jsx')
+  assert.equal(typeof isYouTubeUrl,'function')
+  for(const url of ['https://youtu.be/jNQXAC9IVRw','https://www.youtube.com/watch?v=jNQXAC9IVRw','https://m.youtube.com/shorts/abc',' https://youtube.com/live/abc '])assert.equal(isYouTubeUrl(url),true,url)
+  for(const url of ['', 'javascript:alert(1)','https://youtube.com.evil.example/watch?v=abc','https://example.com/video.mp4','https://youtube.com/','https://youtube.com/watch'])assert.equal(isYouTubeUrl(url),false,url)
+})
+
 test('hash upload starts on Requirements instead of the home screen', async () => {
   const original = globalThis.window
   globalThis.window = { location: { hash: '#upload' } }

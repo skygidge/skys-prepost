@@ -133,7 +133,7 @@ export default function App() {
     [SC.NEW]:  <NewCampaignScreen go={go} SC={SC} setToast={showToast} setCam={setCam} />,
     [SC.SRC]:  <SourceScreen go={go} SC={SC} cam={cam} />,
     [SC.LINK]: <LinkInputScreen go={go} SC={SC} url={url} setUrl={setUrl} meta={meta} setMeta={setMeta} />,
-    [SC.ROLL]: <CameraRollScreen go={go} SC={SC} picked={picked} setPicked={setPicked} uploadId={uploadId} setUploadId={setUploadId} uploadState={uploadState} setUploadState={setUploadState} meta={meta} setMeta={setMeta} uploadMode={uploadMode} />,
+    [SC.ROLL]: <CameraRollScreen go={go} SC={SC} picked={picked} setPicked={setPicked} uploadId={uploadId} setUploadId={setUploadId} uploadState={uploadState} setUploadState={setUploadState} meta={meta} setMeta={setMeta} uploadMode={uploadMode} url={url} setUrl={setUrl} />,
     [SC.LOAD]: <LoadingScreen go={go} SC={SC} cam={cam} url={url} uploadId={uploadId} meta={meta} setResult={setResult} />,
     [SC.RES]:  <ResultsScreen go={go} SC={SC} result={result} />,
     [SC.HIST]: <HistoryScreen go={go} SC={SC} setResult={setResult} />,

@@ -134,6 +134,12 @@ Template:
 - Known limitations: A1 specificity is NOT solved—Sky's known0% ordinary-drone clip previously classified100%, later rerun0% without classifier change. Follow-up design/negative benchmark is required; do not present percentages as verified camera identity. Rounded20% boundary is deferred per QUESTIONS19. iOS controls the extra Photo Library source-menu tap. Public analysis/admin are still unauthenticated by today's explicit plan; long-term hosting/security work is separate.
 - Freeze: no further pushes to main until Sky authorizes after the meeting. No additional classifier changes were bundled. Demo script is above; use saved History reports for instant fallback.
 
+#### CP6: 17:59 PST — inline YouTube alternative; Sky freeze override
+- Sky requested pasting a YouTube address directly on Upload Video and explicitly answered **"override demo freeze"** to the proposed build-and-deploy request. Scope: inline YouTube field below file picker, shared title/description and RUN SCAN, exactly one selected source. No new backend download implementation and no pending classifier/rule/retention changes bundled.
+- Approved small design: inline field rather than a navigation button to the separate existing Paste Link screen. Validate normal YouTube/youtu.be watch/shorts/live/embed video URLs, reject other hosts/scripts and deceptive subdomains. Entering a link aborts/clears any file upload; selecting a file clears the link. Preserve metadata and URL into the existing jobs/loading path.
+- Execution plan/results: added failing render/validation tests (7pass/2fail), implemented App prop wiring and upload-screen controls, reviewed source switching, then full suite49/49 PASS and Vite build PASS. Real browser flow dev /upload→Requirements→Upload→paste youtu.be/jNQXAC9IVRw→enter title→RUN SCAN returned all8 answers with exact title **Inline YouTube upload test**. Existing file-upload regression remains green.
+- Deployment: owner-authorized freeze override; check zero active prod analyses before push. Claude watcher was signed off, so this is a new checkpoint recorded for later review, not a claim of a fresh Claude GO. Owner's explicit build/deploy approval is the gate for this small change.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 

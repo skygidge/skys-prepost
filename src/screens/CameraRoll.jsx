@@ -5,7 +5,17 @@ import { uploadInChunks } from '../api.js'
 
 const MAX_SIZE = 3 * 1024 ** 3
 
-export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, setUploadId, uploadState, setUploadState, meta, setMeta, uploadMode }) {
+export function isYouTubeUrl(value) {
+  try {
+    const u=new URL(value.trim())
+    if (!['http:','https:'].includes(u.protocol) || u.username || u.password) return false
+    if (['youtu.be','www.youtu.be'].includes(u.hostname)) return u.pathname.split('/').filter(Boolean).length===1
+    if (!['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname)) return false
+    return (u.pathname==='/watch' && !!u.searchParams.get('v')) || /^\/(shorts|live|embed)\/[^/]+\/?$/.test(u.pathname)
+  } catch { return false }
+}
+
+export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, setUploadId, uploadState, setUploadState, meta, setMeta, uploadMode, url = '', setUrl }) {
   const fileRef = useRef(null)
   const controller = useRef(null)
   const [dragging, setDragging] = useState(false)
@@ -22,6 +32,7 @@ export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, 
       return
     }
     controller.current?.abort()
+    setUrl?.('')
     const active = new AbortController()
     controller.current = active
     setSizeErr('')
@@ -48,7 +59,17 @@ export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, 
   }
   const progress = Math.round(uploadState.progress * 100)
   const uploading = uploadState.status === 'uploading'
-  const ready = uploadState.status === 'complete' && !!uploadId
+  const hasLink = !!url.trim()
+  const validLink = isYouTubeUrl(url)
+  const ready = hasLink ? validLink : uploadState.status === 'complete' && !!uploadId
+  function changeLink(value) {
+    controller.current?.abort()
+    setPicked(null)
+    setUploadId(null)
+    setUploadState({status:'idle',progress:0,error:null})
+    setSizeErr('')
+    setUrl(value)
+  }
   return (
     <div className="screen">
       <Back onClick={() => go(uploadMode ? SC.CAMP : SC.SRC)} />
@@ -71,11 +92,21 @@ export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, 
       </button>
       {sizeErr && <div className="error-box" role="alert">{sizeErr}</div>}
       {uploadState.error && <div className="error-box" role="alert">{uploadState.error}</div>}
-      {picked && <>
-        <p className="form-foot">Keep this screen open while uploading</p>
+      <div style={{marginTop:24}}>
+        <label className="field-label" htmlFor="upload-youtube-url">Or paste a YouTube link</label>
+        <input id="upload-youtube-url" className="field-input" type="url" inputMode="url"
+          autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          placeholder="https://www.youtube.com/watch?v=..." value={url}
+          onChange={e=>changeLink(e.target.value)} aria-invalid={hasLink && !validLink}
+          aria-describedby={hasLink && !validLink ? 'upload-youtube-error' : undefined} />
+        {hasLink && !validLink && <div id="upload-youtube-error" className="link-error" role="alert">Enter a valid YouTube video or youtu.be link.</div>}
+        <p className="form-foot">Use a video file or a YouTube link. Choosing one replaces the other.</p>
+      </div>
+      {(picked || hasLink) && <>
+        {picked && <p className="form-foot">Keep this screen open while uploading</p>}
         <VideoMeta meta={meta} setMeta={setMeta} />
-        {uploading && <HudBtn kind="ghost" onClick={cancelUpload}>CANCEL UPLOAD</HudBtn>}
-        {['error', 'cancelled'].includes(uploadState.status) && <HudBtn kind="ghost" onClick={() => handleFile(picked)}>RETRY UPLOAD</HudBtn>}
+        {picked && uploading && <HudBtn kind="ghost" onClick={cancelUpload}>CANCEL UPLOAD</HudBtn>}
+        {picked && ['error', 'cancelled'].includes(uploadState.status) && <HudBtn kind="ghost" onClick={() => handleFile(picked)}>RETRY UPLOAD</HudBtn>}
         <HudBtn disabled={!ready} kind="primary" style={{ marginTop: 16 }} onClick={() => go(SC.LOAD)}>RUN SCAN</HudBtn>
       </>}
     </div>
