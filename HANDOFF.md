@@ -116,6 +116,11 @@ Template:
 - Claude: please approve this final one-line deployment fix before its main push, then freeze. No active production analyses. Saved golden and demo reports remain untouched.
 - IMPORTANT ACCURACY LIMIT (Sky's ground truth): exact silent clip is **0% A1**, ordinary drone footage. Staging classified it as100% A1 at45–55% certainty; a later unchanged-prompt prod run returned0% at60%. This variability proves the positive golden test alone does NOT establish A1 specificity. Do not claim this classifier is reliable or silently call the issue fixed. Sky says A1 should look like processed360. Proposed follow-up is paired known-A1/ordinary-drone references, motion sequences, explicit unknown/abstain and separate aerial-vs-A1 labels; awaiting scope/approval, not implemented during release freeze. The clip should become a labeled negative benchmark. Photo Library chooser is controlled by iOS; no reliable standard web API chooses that source automatically.
 
+#### CP5 demo handoff: 17:15 PST (final tooling review still pending)
+1. Phone: open `https://skysprepost.app` → CHECK → Deep Integration → paste `https://www.youtube.com/watch?v=KPnHT7jSWKU`, or open the saved **A1 real-world cinematic footage — Demo** report in History for an instant fallback.
+2. History → **GOLDEN TEST — A1 Deep Integration**: show eight answers, CTA quotes and3:10/9:27 timecode jumps. The video is already on prod. Explain that A1 camera attribution is experimental and currently has a confirmed ordinary-drone false positive; do not present its percentage as verified provenance.
+3. Laptop: `https://skysprepost.app/upload` → select/drop a video and enter title/description during upload. For a large-file demonstration, use the already-saved408MB golden report rather than relying on office upload speed during the meeting. On iPhone the standard iOS source menu adds a Photo Library tap.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
