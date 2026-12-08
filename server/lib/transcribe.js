@@ -1,6 +1,7 @@
 import { execFile } from 'child_process'
 import { readFile, writeFile, access } from 'fs/promises'
 import { join, dirname } from 'path'
+import { WHISPER_MODEL_PATH } from '../config.js'
 
 function exec(cmd, args, opts = {}) {
   return new Promise((resolve, reject) => {
@@ -102,7 +103,7 @@ async function whisperTranscribe(videoPath, outputDir) {
   if (hasWhisperCpp) {
     const whisperBin = await commandExists('whisper-cli') ? 'whisper-cli' : 'whisper-cpp'
     await exec(whisperBin, [
-      '-m', '/opt/homebrew/share/whisper-cpp/models/ggml-medium.en.bin',
+      '-m', WHISPER_MODEL_PATH,
       '-f', audioPath,
       '-ovtt',
       '-of', outFile,

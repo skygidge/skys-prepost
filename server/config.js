@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
-import { mkdirSync } from 'fs'
+import { mkdirSync, existsSync } from 'fs'
 import { readFileSync } from 'fs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -45,6 +45,8 @@ export const API_PRICING = {
 
 export const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY
 export const CLAUDE_MODEL = 'claude-opus-5-5'
+const projectWhisperModel = join(__dirname, '../models/ggml-medium.en.bin')
+export const WHISPER_MODEL_PATH = process.env.WHISPER_MODEL_PATH || (existsSync(projectWhisperModel) ? projectWhisperModel : '/opt/homebrew/share/whisper-cpp/models/ggml-medium.en.bin')
 
 mkdirSync(PATHS.tmp, { recursive: true })
 mkdirSync(PATHS.data, { recursive: true })

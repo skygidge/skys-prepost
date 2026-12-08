@@ -7,3 +7,5 @@ server/tmp/
 /campaigns
 !seed/campaigns/
 data/*.json
+models/
+backups/
