@@ -142,6 +142,18 @@ export async function transcribe(videoPath, videoUrl, outputDir) {
     }
   }
 
+  // A valid silent video has nothing for Whisper to transcribe. Probe rather
+  // than swallowing ffmpeg errors, so corrupt media still fails explicitly.
+  const { stdout: audioStreams } = await exec('ffprobe', [
+    '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index',
+    '-of', 'csv=p=0', videoPath,
+  ], { timeout: 30000 })
+  if (!audioStreams.trim()) {
+    const transcript = { source: 'none', reason: 'no-audio', segments: [], full: '' }
+    await writeFile(join(outputDir, 'transcript.json'), JSON.stringify(transcript, null, 2))
+    return transcript
+  }
+
   // Fallback to Whisper
   const whisperResult = await whisperTranscribe(videoPath, outputDir)
   if (whisperResult && whisperResult.length > 0) {

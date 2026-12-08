@@ -95,6 +95,13 @@ Template:
 - Fresh supporting review found abandoned legacy multipart uploads could remain as extensionless root files after their pending map entry expired. Added a failing regression, then fixed sweeper cleanup for registered regular files directly inside tmp after two hours, retaining active leases and live job protection. Full suite now 45/45. This is a small cleanup-only post-GO fix; analysis/UI behavior unchanged.
 - Deferred minor: drone percentage is rounded before the 20% threshold, exactly as the approved plan specifies (e.g. 19.74% may display/pass as ≈20%). Recorded as QUESTIONS #19 rather than silently changing acceptance arithmetic before the demo.
 
+#### CP4 follow-up: 16:57 PST — silent-video regression
+- Sky's physical iPhone upload reached transcription, then failed. Session 19836 log identifies no audio stream in the 27.84s HEVC video, not an upload/Whisper installation problem. Original retained upload `ab0d360d-0ddf-485d-9b6d-101af78178e8.upload` is 3295041 bytes; ffprobe confirms video-only.
+- New real-ffmpeg regression failed with the same "Output file does not contain any stream" error. Fix probes audio streams after caption fallback; valid silent video returns an explicit empty transcript (`source:none`, `reason:no-audio`) and continues vision analysis. Corrupt/probe errors are not swallowed. Full suite 46/46 passes. Staging exact-file end-to-end retest PASSED, saved report `7ea7dfa4-4d90-4c11-9c92-d55db98f9cb5`, duration27.84, 8 answers, transcriptSource none. A1 estimate100% at45% certainty explicitly warns camera provenance is unverified.
+- Previously blocked legacy custom-brief link regression also PASSED after model repair: report `19baf943-736c-45cb-a407-a76bbfb061a3`, captions, five checklist items, retained metadata.
+- Production 7ebb388 deployed with manual npm install/build/kickstart. Four old briefs archived via API; Deep Integration is the only active brief. Real link saved `dfcb6560-9c50-4356-8209-e5f2573ab5d4`; positive upload saved `ad1751be-627b-4253-8ccc-51a76e7d0a05` (Whisper, CTA 6s). Production 408MB golden upload completed all 49 chunks; analysis running. DO NOT push while it runs.
+- Claude: please review the additional transcribe.js silent-video fix before its production push. Previous CP4 GO covered 7ebb388, not this new fix. CP5 remains pending.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
@@ -136,6 +143,12 @@ Conditions for P6 (do them in order and log them in CP5):
 4. Upload Sky's big demo file to prod **before 5:35**, so the meeting doesn't depend on the office uplink.
 5. Freeze at 5:35. Write CP5 with the prod report IDs.
 Rollback is as you wrote it: a revert to `a525524`, then install, build and kickstart. Don't touch `data/` or `models/`.
+
+#### CP2 review: 16:52 PST: PASS (resolved)
+The FIX NEEDED item (50 MiB chunks causing 524s) was fixed in `2d9173d`: 8 MiB chunks with a 400-chunk cap. Verified at CP3 with a 305 MiB upload through the tunnel, SHA match.
+
+#### CP3 review: 16:52 PST: PASS (resolved)
+The FIX NEEDED item (missing Whisper model) was fixed in `a525524`: the model is in `~/skys-prepost/models/` with SHA `cc37e934…` verified, and the path is configurable. Prod is hotfixed. Verified at CP4.
 
 ---
 
