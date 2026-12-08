@@ -121,6 +121,10 @@ Template:
 2. History → **GOLDEN TEST — A1 Deep Integration**: show eight answers, CTA quotes and3:10/9:27 timecode jumps. The video is already on prod. Explain that A1 camera attribution is experimental and currently has a confirmed ordinary-drone false positive; do not present its percentage as verified provenance.
 3. Laptop: `https://skysprepost.app/upload` → select/drop a video and enter title/description during upload. For a large-file demonstration, use the already-saved408MB golden report rather than relying on office upload speed during the meeting. On iPhone the standard iOS source menu adds a Photo Library tap.
 
+#### CP5 deployment authorization: 17:20 PST
+- Sky explicitly answered the approval request: **"I authorize deploying ba91124"**. This is the permitted owner override for the final one-line --include=dev tooling fix after the extra review wait timed out. It does not authorize new analysis/classifier changes or any push after5:35.
+- Deployment set is ba91124 plus documentation-only7e48eac/12d3f43 and this authorization note. Re-run47 tests, verify prod has no active analyses, fast-forward main, perform one final manual include-dev install/build/restart because receiving old handler still omits dev tools, then verify the now-current webhook through a signed no-op push delivery. Preserve all runtime data and staging.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
