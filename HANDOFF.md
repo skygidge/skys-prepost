@@ -76,6 +76,12 @@ Template:
 - Known issues / blockers: restoring the SAME full-precision medium.en model to staging models/ (gitignored), expected size 1533774781 and official SHA-256 cc37e93478338ec7700281a7ac30a10128929eb8f427dda2e865faa8f6da4356. No smaller-model substitution. Positive CTA fixture and 12-minute canonical A1 golden fixture generated, but their real Whisper/AI tests and iPhone checks remain pending. Staging must restart after model installation; production needs a separate copy of the model at P6. User additionally requested a Mac-local release dashboard at localhost:3003; building independently with direct HANDOFF review feed and honest ETA.
 - Questions added to QUESTIONS.md: #17 persistent Whisper model location, #18 documented reviewer-approved 8 MiB/400 revision. Using defaults, not waiting for answers.
 
+#### CP3 fix verified: 16:38 PST
+- Whisper model official SHA-256 rechecked: cc37e93478338ec7700281a7ac30a10128929eb8f427dda2e865faa8f6da4356, 1533774781 bytes. One copy at prod models/ggml-medium.en.bin; staging models/ggml-medium.en.bin is a symlink to it.
+- Production urgent hotfix `a525524` deployed; a real uploaded positive.mp4 returned report `176ebed4-8792-4a9f-ba0d-6c5524f8bd35` with transcriptSource=whisper, 6 frames, 7 checklist rows. CP3's urgent production transcription blocker is fixed and verified.
+- Staging includes main hotfix through merge `0b49501`; full Node discovery 43/43 pass. Golden canonical fixture (408103988 bytes, 720s) is uploading through the staging tunnel now. Separate positive CTA fixture analysis is running for real Safari seek verification. No CP4 GO yet and no feature merge to main.
+- Dashboard is local-only on 127.0.0.1:3003 with newest messages first, status colors and labels, progress bars, reduced-motion support, and direct reviewer feed.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 

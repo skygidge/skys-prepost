@@ -10,6 +10,7 @@ import LoadingScreen from './screens/Loading.jsx'
 import HistoryScreen from './screens/History.jsx'
 import AdminScreen from './screens/Admin.jsx'
 import ResultsScreen from './screens/Results.jsx'
+import { isUploadEntry } from './routing.mjs'
 
 const SC = { HOME: 0, CAMP: 1, NEW: 2, SRC: 3, LINK: 4, ROLL: 5, LOAD: 6, RES: 7, HIST: 8, ADMIN: 9 }
 
@@ -33,6 +34,7 @@ const SC_TO_HASH = {
 }
 
 function readHash() {
+  if (isUploadEntry(window.location)) return SC.CAMP
   const h = window.location.hash.replace('#', '').toLowerCase()
   return HASH_TO_SC[h] ?? SC.HOME
 }
@@ -74,7 +76,7 @@ export default function App() {
   const [uploadId, setUploadId] = useState(null)
   const [uploadState, setUploadState] = useState({ progress: 0, status: 'idle', error: null })
   const [meta, setMeta] = useState({ title: '', description: '' })
-  const [uploadMode, setUploadMode] = useState(() => window.location.hash.toLowerCase() === '#upload')
+  const [uploadMode, setUploadMode] = useState(() => isUploadEntry(window.location))
   const [result, setResult] = useState(null)
   const [about, setAbout] = useState(false)
   const [toast, setToast] = useState(null)
@@ -100,13 +102,13 @@ export default function App() {
     }
     setScr(s)
     const hash = uploadMode && NAV_MAP[s] === SC.CAMP ? 'upload' : SC_TO_HASH[s] ?? ''
-    window.history.replaceState(null, '', hash ? `#${hash}` : window.location.pathname)
+    window.history.replaceState(null, '', hash ? `#${hash}` : '/')
   }, [uploadMode])
 
   // Listen for browser back/forward
   useEffect(() => {
     const onHash = () => {
-      setUploadMode(window.location.hash.toLowerCase() === '#upload')
+      setUploadMode(isUploadEntry(window.location))
       setCam(null)
       setScr(readHash())
       setUrl('')
