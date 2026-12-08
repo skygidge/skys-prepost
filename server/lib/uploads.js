@@ -203,8 +203,14 @@ export function createUploadService({ tmpDir, detectSource, validateCampaign, pe
       else if (job.videoPath) protectedPaths.add(job.videoPath)
     }
     for (const [id, entry] of pendingUploads) {
-      if (!live(entry)) pendingUploads.delete(id)
-      else protectedPaths.add(entry.path)
+      if (!live(entry) && now() - entry.created >= STALE_MS && !protectedPaths.has(entry.path)) {
+        // Legacy Multer names have no extension and are not matched by OWNED_FILE.
+        // Only unlink a registered regular file directly inside our temp root.
+        if (resolve(entry.path) === join(tmpDir, basename(entry.path)) && await fileStat(entry.path)) {
+          await rm(entry.path, { force: true })
+        }
+        pendingUploads.delete(id)
+      } else protectedPaths.add(entry.path)
     }
     for (const [id, entry] of completedUploads) {
       if (live(entry)) protectedPaths.add(entry.path)

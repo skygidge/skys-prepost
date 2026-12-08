@@ -137,6 +137,18 @@ test('stream resolver supports legacy pending uploads and url without consuming 
   assert.equal(link.campaignId, 'brief'); link.release()
 })
 
+test('expired legacy uploads are cleaned after two hours but active leases remain protected', async t => {
+  const pendingUploads=new Map(), f=await fixture(t,{pendingUploads}), id=randomUUID()
+  const path=join(f.dir,'legacy-multer-file');await writeFile(path,'video')
+  pendingUploads.set(id,{path,campaignId:'brief',created:Date.now()})
+  const lease=await f.service.resolveStream({jobId:id})
+  f.advance(3*60*60*1000);await f.service.sweep()
+  assert.equal(await readFile(path,'utf8'),'video')
+  lease.release();await f.service.sweep()
+  await assert.rejects(readFile(path),{code:'ENOENT'})
+  assert.equal(pendingUploads.has(id),false)
+})
+
 test('streamed bodies without Content-Length are capped and interrupted parts are removed', { timeout: 3000 }, async t => {
   const f = await fixture(t, { maxChunkBytes: 4 }), id = randomUUID()
   const send = (abort = false) => new Promise((resolve, reject) => {

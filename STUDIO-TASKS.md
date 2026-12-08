@@ -61,7 +61,9 @@ comes back.
 
 ---
 
-## Task 2 — Chunked upload (the big one)
+## Task 2 — Chunked upload (implemented 2026-12-07)
+
+Implemented with sequential 8 MiB chunks, retry-safe streamed assembly, 400-chunk/3 GiB limits, jobs API, cancellation and bounded cleanup. Real staging golden test passed all accuracy, duration and SHA-256 checks through the public tunnel. Production verification/report IDs are recorded in HANDOFF.md CP5. The older proposal below is retained for history; today's PLAN-2026-12-07.md and review log supersede its 80 MB chunk size and append-based design.
 
 ### The actual bug
 

@@ -91,6 +91,10 @@ Template:
 - Manual limits: no physical iPhone automation available; requested Sky's iPhone check asynchronously and continuing without blocking on an answer. Browser filechooser automation timed out; API chunk/upload end-to-end tests passed, but I am not claiming that timed-out chooser test passed. Desktop drag-drop handlers/metadata layout covered by code/tests; please include any additional manual review desired in verdict.
 - Gate: DO NOT MERGE until `CP4 review: ... GO` (not NO-GO) or explicit Sky override. Production still on repaired legacy app; no feature push to main yet.
 
+#### CP4 supporting fix: 16:49 PST
+- Fresh supporting review found abandoned legacy multipart uploads could remain as extensionless root files after their pending map entry expired. Added a failing regression, then fixed sweeper cleanup for registered regular files directly inside tmp after two hours, retaining active leases and live job protection. Full suite now 45/45. This is a small cleanup-only post-GO fix; analysis/UI behavior unchanged.
+- Deferred minor: drone percentage is rounded before the 20% threshold, exactly as the approved plan specifies (e.g. 19.74% may display/pass as ≈20%). Recorded as QUESTIONS #19 rather than silently changing acceptance arithmetic before the demo.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
@@ -218,12 +222,8 @@ and restart. If an update doesn't appear, check `logs/server.log` for a failed `
 
 ## Next steps
 
-1. **Chunked upload (not built).** Camera-roll uploads over ~100 MB fail because Cloudflare's free
-   plan caps uploads at 100 MB. Workaround: paste a Drive/Dropbox/YouTube link instead. The full
-   plan is in [STUDIO-TASKS.md](STUDIO-TASKS.md). Build and test it on the Mac Studio, because only
-   the real tunnel reproduces the bug.
-2. **Update yt-dlp on the Mac Studio.** Only private YouTube videos need this:
-   `python3 -m pip install --upgrade yt-dlp` (add `--break-system-packages` if it complains).
+1. **Release verification:** Deep Integration, 8 MiB chunk uploads, requirements dropdown and /upload are implemented; staging golden test passed. Production rollout evidence and report IDs are in today's CP5 status entry.
+2. **Staging:** dev.skysprepost.app runs on :3002 in the deep-integration worktree. Keep it separate from prod (:3001). yt-dlp is now Homebrew 2026.12.06. Whisper medium.en lives once in prod models/, symlinked by staging, with configurable path.
 3. **Add a password to the Admin screen and analysis endpoints.** Right now anyone who knows the
    URLs can use them.
 4. *Optional:* a friendlier outage page instead of Cloudflare's raw Error 1033.
