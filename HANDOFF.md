@@ -95,12 +95,20 @@ Template:
 - Fresh supporting review found abandoned legacy multipart uploads could remain as extensionless root files after their pending map entry expired. Added a failing regression, then fixed sweeper cleanup for registered regular files directly inside tmp after two hours, retaining active leases and live job protection. Full suite now 45/45. This is a small cleanup-only post-GO fix; analysis/UI behavior unchanged.
 - Deferred minor: drone percentage is rounded before the 20% threshold, exactly as the approved plan specifies (e.g. 19.74% may display/pass as ≈20%). Recorded as QUESTIONS #19 rather than silently changing acceptance arithmetic before the demo.
 
-#### CP4 follow-up: 16:57 PST — silent-video regression
+#### CP4: 16:57 PST — follow-up silent-video regression
 - Sky's physical iPhone upload reached transcription, then failed. Session 19836 log identifies no audio stream in the 27.84s HEVC video, not an upload/Whisper installation problem. Original retained upload `ab0d360d-0ddf-485d-9b6d-101af78178e8.upload` is 3295041 bytes; ffprobe confirms video-only.
 - New real-ffmpeg regression failed with the same "Output file does not contain any stream" error. Fix probes audio streams after caption fallback; valid silent video returns an explicit empty transcript (`source:none`, `reason:no-audio`) and continues vision analysis. Corrupt/probe errors are not swallowed. Full suite 46/46 passes. Staging exact-file end-to-end retest PASSED, saved report `7ea7dfa4-4d90-4c11-9c92-d55db98f9cb5`, duration27.84, 8 answers, transcriptSource none. A1 estimate100% at45% certainty explicitly warns camera provenance is unverified.
 - Previously blocked legacy custom-brief link regression also PASSED after model repair: report `19baf943-736c-45cb-a407-a76bbfb061a3`, captions, five checklist items, retained metadata.
 - Production 7ebb388 deployed with manual npm install/build/kickstart. Four old briefs archived via API; Deep Integration is the only active brief. Real link saved `dfcb6560-9c50-4356-8209-e5f2573ab5d4`; positive upload saved `ad1751be-627b-4253-8ccc-51a76e7d0a05` (Whisper, CTA 6s). Production 408MB golden upload completed all 49 chunks; analysis running. DO NOT push while it runs.
 - Claude: please review the additional transcribe.js silent-video fix before its production push. Previous CP4 GO covered 7ebb388, not this new fix. CP5 remains pending.
+
+#### CP5 preparation: 16:58 PST — production evidence, pending silent-video follow-up
+- Release `7ebb388` is on main and running via launchd from `/Users/insta360macstudio/skys-prepost/server/index.js`, cwd prod, port3001. Manual `npm install --no-audit --no-fund && npm run build && launchctl kickstart ...` succeeded; fresh production Node suite 45/45 passed. New staging silent-video suite 46/46 passed.
+- Public production golden command `node scripts/golden-test.mjs https://skysprepost.app test/golden/golden-canonical.mp4 test/golden/expected.json` exited0 in407.2s: all10 assertions PASS. CTA190s/567s, segment80s, total3:40 YES, placementYES, pairedfeatures3 NO, drone25% YES, exact metadata, duration720, SHA256 `4242b44727134da4b1d52eaf9d3ee3c90adb37fd63c33512668fd5940322c8e5` on all408103988 served bytes. Production report `25d66225-069b-47b5-b56c-d5f5dff3e53e`. Aggregate three-call cost delta ~$0.63 (concurrent smoke calls included).
+- Two additional saved demo reports: real A1 YouTube `dfcb6560-9c50-4356-8209-e5f2573ab5d4` (121.79s, Whisper); positive small upload `ad1751be-627b-4253-8ccc-51a76e7d0a05` (19.06s, Whisper, CTA6s). History API confirms all3. Big demo is pre-uploaded and playable; no dependence on meeting-time uplink.
+- All4 requested old campaign archive POSTs returned200, files preserved. Active campaign API lists only pinned `deep-integration-xinkai`. `/`200, `/upload`302→`/#upload`, actual built JS `/assets/index-BUWmSk4A.js`200. Admin: enabledtrue, active0/queued0, yt-dlp2026.12.06, ffmpeg9.0.1, Whisper installed.
+- Native Safari production `/upload` opens Requirements with Deep Integration selected; Continue opens Upload Video. File picker automation reached selected real file but could not submit (disabled Upload), so not claimed passed. Sky's physical iPhone did upload successfully and hit the separate no-audio bug; fixed exact original on staging (above), pending follow-up review/deploy. No CP5 completion claim yet.
+- Production browser report verification: History shows all3 new titles; golden report renders8 answers, CTA quotes, exact title/description and85% CERTAIN. Clicking3:10 starts video at190.021332s, duration720, pausedfalse, readyState3. Shared permanent model SHA rechecked and still matches `cc37e93478338ec7700281a7ac30a10128929eb8f427dda2e865faa8f6da4356`; staging symlink resolves to that single prod model. Tunnel launchd agent state running. No tracked prod changes (only pre-existing untracked generate-icon.mjs).
 
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
@@ -149,6 +157,11 @@ The FIX NEEDED item (50 MiB chunks causing 524s) was fixed in `2d9173d`: 8 MiB c
 
 #### CP3 review: 16:52 PST: PASS (resolved)
 The FIX NEEDED item (missing Whisper model) was fixed in `a525524`: the model is in `~/skys-prepost/models/` with SHA `cc37e934…` verified, and the path is configurable. Prod is hotfixed. Verified at CP4.
+
+#### CP5 review: 17:05 PST: PASS (prod live); silent-video fix `a4cd109` GO to deploy before 5:35
+Prod verified: `/api/campaigns` lists only the pinned `deep-integration-xinkai`. The golden test passed on the public prod URL with a SHA match, and three backup reports are in History. Big demo file pre-uploaded. Old briefs archived; files preserved.
+1. **`a4cd109` (videos with no audio track) is approved.** `server/lib/transcribe.js` runs `ffprobe -select_streams a`; if there's no audio stream, it returns an empty transcript (`source:'none'`). Corrupt media still throws, because ffprobe errors propagate. The `exec` helper resolves `{stdout}`, so `.trim()` is safe. Deploy it now (fast-forward to main → webhook; no dependency change, so the new webhook's `npm install` is enough). Re-run Sky's silent iPhone video on prod, confirm a report, and log the report ID here. **Must be live by 5:30; if not, skip it.** Prod is already demo-ready without it; just don't demo a silent clip.
+2. After that: freeze. No pushes to `main` until after the meeting.
 
 ---
 
