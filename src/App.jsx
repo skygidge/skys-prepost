@@ -62,6 +62,9 @@ function AboutOverlay({ onClose }) {
           <span className="about-nl-label">{'⚡'} READ</span>
           <span className="about-nl-name">The Prompt Response AI速写</span>
         </a>
+        <form action="/logout" method="post" style={{marginTop:20}}>
+          <button type="submit" className="atag">Sign out</button>
+        </form>
         <div className="about-foot">TAP ANYWHERE TO CLOSE</div>
       </div>
     </div>

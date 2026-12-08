@@ -61,6 +61,23 @@ launchd restarts it. A webhook HTTP200 only acknowledges receipt: check logs
 for successful install, build and restart, and verify the process actually changed.
 Do not deploy during the December7 demo freeze without Sky's explicit request.
 
+## Shared site password
+
+`SITE_PASSWORD_HASH` and `SITE_SESSION_SECRET` are required local `.env` settings.
+The hash format is `scrypt:<random-salt>:<32-byte-derived-key-as-hex>`; the signing
+secret must be cryptographically random and at least32 characters. Never commit
+either value or a real shared password. Missing settings fail closed with503.
+Both production and staging need configuration before restarting the new server.
+Changing the password verifier invalidates existing sessions. Sessions last7days;
+About → Sign out clears the browser cookie. Use the public HTTPS URL.
+
+The entire app and its APIs/media require sign-in. `/login` is the public health
+page (200); signed-out API requests should return401. `/sw.js` is deliberately
+public, network-only bootstrap code that clears old offline caches; it does not
+contain app data or credentials. Existing PWA users may need to reload once.
+The signed `/api/deploy` webhook remains independent of site sessions and still
+requires its own HMAC signature. Do not disable its signature verification.
+
 ## Reading logs
 
 ```bash

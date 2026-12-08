@@ -31,7 +31,7 @@ test('production webhook explicitly installs build tools before building and exi
     let ready=false
     for(let i=0;i<100;i++) {
       if(child.exitCode!==null)break
-      try {const r=await fetch(origin+'/api/history');if(r.ok){ready=true;break}}catch{}
+      try {const r=await fetch(origin+'/login');if(r.ok||r.status===503){ready=true;break}}catch{}
       await new Promise(r=>setTimeout(r,25))
     }
     assert.ok(ready,output)

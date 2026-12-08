@@ -12,6 +12,7 @@ import campaignsRouter from './routes/campaigns.js'
 import analyzeRouter from './routes/analyze.js'
 import videoRouter from './routes/video.js'
 import adminRouter from './routes/admin.js'
+import {siteAuth} from './lib/siteAuth.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const distPath = join(__dirname, '../dist')
@@ -59,6 +60,7 @@ app.post('/api/deploy', express.raw({ type: '*/*' }), async (req, res) => {
 })
 
 app.use(cors())
+app.use(siteAuth())
 app.use(express.json())
 
 app.use('/api/admin', adminRouter)

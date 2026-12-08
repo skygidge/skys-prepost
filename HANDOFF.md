@@ -141,6 +141,13 @@ Template:
 - Deployment: owner-authorized freeze override; check zero active prod analyses before push. Claude watcher was signed off, so this is a new checkpoint recorded for later review, not a claim of a fresh Claude GO. Owner's explicit build/deploy approval is the gate for this small change.
 - Deployment verification: code commit9e5f73e pushed to both GitHub branches. Webhook initially hit unspecified Git pull-policy warning although main was a proven ancestor with no conflicting local commits. Set repository-local `pull.ff=only`, pulled with explicit --ff-only, installed include-dev, built and restarted successfully without touching runtime data. Live browser /upload→Continue now visibly shows **OR PASTE A YOUTUBE LINK** alongside the existing file picker. New served asset index-DFC-dsr1.js. No pending accuracy/rule/retention code was shipped; questionnaire answers were documentation only.
 
+#### CP7: 18:34 PST — shared website password (owner requested)
+- Sky explicitly requested putting a supplied password on the website. Do NOT reproduce that password in this file, commits, logs or public examples. Salted scrypt verifier and independent session-signing secret are configured only in ignored local .env files. User request authorizes this scoped protection/deployment; no unrelated feature changes bundled.
+- Server gate protects HTML/static pages and every application API, including admin, history, chunk uploads and saved videos. Login uses Secure/HttpOnly/SameSite=Lax host-only signed cookies lasting7days; invalid/tampered/expired sessions rejected, password changes invalidate old sessions, missing config fails closed503. Signed deploy webhook remains ahead of gate and independently requires valid HMAC. Wrong login401, foreign-Origin login403, bounded per-client attempts/concurrent hashes, logout clears cookie. About menu includes Sign out.
+- PWA migration: public /sw.js contains only a network-only worker that clears old offline caches. It serves no user data; online sign-in is required. Staging browser with old cache initially displayed old shell, then reload updated worker and redirected /upload to login; correct password returned Requirements. Cached application code alone cannot access protected APIs.
+- TDD: unauthenticated-history regression reproduced200 instead of401; full gate tests green. Independent reviewer Meitner found concurrent-counter race and spoofable direct-client address. Both were reproduced RED, fixed by reserving shared attempts before await, limiting in-flight hashes to8, and trusting Cloudflare client headers only from the local tunnel peer. Direct LAN peers cannot choose their rate bucket. Whole suite52/52 PASS and Vite build PASS. No additional important route/session/secret/PWA findings were reported. No fresh Claude review is claimed; watcher remains off.
+- New operational health semantics: /login returns200 publicly; application APIs return401 until signed in, not an outage. Authenticated admin still reports health. Config credentials are not in GitHub. Use HTTPS; Secure cookies intentionally do not support plain-HTTP LAN sign-in.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
@@ -267,7 +274,7 @@ Then install the auto-start agents and tunnel. See [deploy/README.md](deploy/REA
 - Logs: `~/skys-prepost/logs/`
 - Restart the app: `launchctl kickstart -k gui/$(id -u)/com.skysprepost.server`
 - Restart the tunnel: `launchctl kickstart -k gui/$(id -u)/com.skysprepost.tunnel`
-- Health check: `https://skysprepost.app` and `https://skysprepost.app/api/campaigns` return 200.
+- Health check: `https://skysprepost.app/login` returns200 publicly. APIs return401 while signed out and200 after valid sign-in.
 
 **Troubleshooting**
 
@@ -284,8 +291,7 @@ and restart. If an update doesn't appear, check `logs/server.log` for a failed `
 
 1. **Release verification:** Deep Integration, 8 MiB chunk uploads, requirements dropdown and /upload are implemented; staging golden test passed. Production rollout evidence and report IDs are in today's CP5 status entry.
 2. **Staging:** dev.skysprepost.app runs on :3002 in the deep-integration worktree. Keep it separate from prod (:3001). yt-dlp is now Homebrew 2026.12.06. Whisper medium.en lives once in prod models/, symlinked by staging, with configurable path.
-3. **Add a password to the Admin screen and analysis endpoints.** Right now anyone who knows the
-   URLs can use them.
+3. **Shared password protection added (CP7).** Admin, analysis, history and media all require sign-in. Per-user accounts/roles remain a separate future improvement.
 4. *Optional:* a friendlier outage page instead of Cloudflare's raw Error 1033.
 
 ## Gotchas
