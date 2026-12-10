@@ -1,9 +1,9 @@
 # PrePost staging: one-page checks and timestamped reports
 
 Owner: Sky. Candidate environment: dev.skysprepost.app. Production is separate.
-The December 7 reviewer sign-off is historical. Use a new CP9 GO naming the
-candidate before considering release, confirm the production deployment window
-with Sky, and verify no active or queued production scans before any push.
+For the reviewed commit ranges and evidence, see the Status and Review logs in
+[HANDOFF.md](../HANDOFF.md). A staging PASS never authorizes a push. Sky owns
+the production window; production must have no active or queued scans before release.
 
 ## What changed
 
@@ -37,11 +37,10 @@ configured AI service and incur usage. The offline skill is a separate product.
    supporting **No**, and no compliance percentage. Confirm the original is
    unchanged. For a negative compliance control, explicitly require that the
    card **must** appear before 0:05: expect a missing requirement and 0/1 passed.
-5. **SKIPPED / NOT TESTED on physical iPhone Safari for this candidate (Sky, Dec 10).**
-   Retained for future testing only: use an unchanged preset and upload the local
-   clip. Confirm no video title or description is requested, the upload finishes, the
-   report uses the native player, and tapping the timestamp seeks to the card.
-   Reusing the unchanged preset should not add another dropdown entry.
+5. **Physical iPhone Safari: verified on Dec 10, before CP11.** Sky uploaded from
+   Photos and opened the report; tapping the CTA at 0:06 sought to the on-screen
+   CTA. Server-side inspection confirmed the unchanged preset was reused.
+   These observations were not repeated on subsequent staging builds.
 6. Open History on desktop. **The iPhone Safari portion is SKIPPED / NOT TESTED**
    under the same waiver. Reopen the YouTube report, tap two
    distinct timestamps on a multi-finding report, and verify both moments.
@@ -60,5 +59,8 @@ and Chrome installation, run `node scripts/check-form-smoke.mjs dist`; set
 `PLAYWRIGHT_MODULE` to the installed Playwright entry point and `CHROME_BIN`
 to the Chrome executable if not discoverable. The script serves loopback-only
 synthetic fixtures and blocks external requests. Never point it at a real API.
-The physical iPhone gate is waived for this candidate, not passed. A fresh
-reviewer GO and Sky's production deployment approval are still required before release.
+The form smoke also reopens two synthetic Deep Integration reports from History
+in a phone-sized Chromium window. The newer report separates the four automatic
+checks from the A1 estimate; the historical report retains its five-rule score.
+This is not a physical-device result. History playback and the credit splash
+remain unverified on physical iPhone Safari; do not ask Sky to repeat waived checks.

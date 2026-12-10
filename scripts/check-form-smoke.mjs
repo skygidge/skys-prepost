@@ -15,6 +15,15 @@ try {
   const page=await browser.newPage({serviceWorkers:'block'})
   page.setDefaultTimeout(5000)
   const presets=[{id:'original',name:'Published preset',kind:'deep-integration',brief:'Before 0:15?'}]
+  const savedReports=[3,2].map(version=>({
+    id:'saved-v'+version,kind:'deep-integration',rulesVersion:version,campaignName:'A1 fixture v'+version,
+    analysis:{sponsorship_disclosure:{found:true}},
+    answers:[
+      ...[1,2].map(n=>({n,question:'CTA '+n,status:'info',answer:'Found',timecodes:[n]})),
+      ...[5,6].map(n=>({n,question:'Rule '+n,status:'yes',answer:'Yes'})),
+      {n:7,question:'A1 share',status:version===3?'manual':'no',answer:version===3?'≈10% A1 drone footage':'No — ≈10% A1 drone footage',certainty:75},
+    ],
+  }))
   let saves=0, attempts=[], failJob=true, finishChunk
   const pendingChunk=new Promise(ok=>{finishChunk=ok})
   await page.route('**/*',async route=>{
@@ -34,7 +43,7 @@ try {
     if(u.pathname.endsWith('/stream')) return route.fulfill({contentType:'text/event-stream',body:'event: result\ndata: '+JSON.stringify({id:'demo',analysis:{checklist:[]},campaignName:'Test report'})+'\n\n'})
     if(u.pathname.endsWith('/upload-chunk')) {await pendingChunk;return route.fulfill({json:{ok:true}})}
     if(u.pathname.endsWith('/upload-complete')) return route.fulfill({json:{uploadId:r.postDataJSON().uploadId}})
-    if(u.pathname==='/api/history') return route.fulfill({json:[]})
+    if(u.pathname==='/api/history') return route.fulfill({json:savedReports})
     if(u.pathname.startsWith('/api/')) return route.fulfill({status:404,body:''})
     await route.continue()
   })
@@ -95,5 +104,18 @@ try {
   await page.getByText(/UPLOAD COMPLETE/).first().waitFor()
   await run.click();await page.getByText('Test report',{exact:true}).first().waitFor()
   assert.ok(attempts.at(-1).uploadId);assert.equal(attempts.at(-1).url,undefined)
+  for(const version of [3,2]){
+    await page.goto(base+'/#history')
+    const row=page.locator('.hist-row').filter({hasText:'A1 fixture v'+version})
+    await row.getByText(version===3?'4/4 AUTO PASSED · A1 MANUAL REVIEW':'1 NEED ATTENTION',{exact:true}).waitFor()
+    assert.equal(await row.locator('.hist-score').innerText(),version===3?'100':'80')
+    await row.click()
+    const a1=page.getByRole('region',{name:'Answer 7',exact:true})
+    await a1.getByText(version===3?'Visual estimate — verify manually':'NO',{exact:true}).waitFor()
+    assert.equal(await a1.locator('.deep-answer-value').textContent(),savedReports.find(r=>r.rulesVersion===version).answers.at(-1).answer)
+    const bar=a1.getByRole('progressbar',{name:'Model confidence in A1 visual estimate'})
+    assert.equal(await bar.getAttribute('aria-valuenow'),'75')
+  }
+  console.log('PASS: History reopens manual and historical A1 reports with distinct scores and verdicts; model confidence stays separate.')
   console.log('PASS: entry, validation, typed/AI titles, copy and reuse, retry, result, History/Back, editing during upload in a phone-sized viewport.')
 }finally{await browser?.close();server.closeAllConnections();await new Promise(ok=>server.close(ok))}

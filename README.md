@@ -8,6 +8,8 @@ confirmed requirements that are not yet implemented. December7 release notes are
 
 Video review system for checking sponsored content against campaign checklists before publishing. Built for Insta360's LA office.
 
+For the redesigned **staging** workflow, see [Check your first video](docs/coworker-quickstart.md).
+
 > **New here? Read [HANDOFF.md](HANDOFF.md) first.** PrePost runs on one always-on computer (the Insta360 LA Mac Studio) that acts as the server. Everyone else just opens [skysprepost.app](https://skysprepost.app). If that computer is off, the app is down.
 >
 > Get the code, no account needed: `git clone https://github.com/skygidge/skys-prepost.git` (or green **Code** button → **Download ZIP**).
