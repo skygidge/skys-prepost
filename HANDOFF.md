@@ -210,6 +210,12 @@ Range: `01b5082..a388a6d`. Verify the A1 bar names model confidence in the visua
 
 Range: `07ed124..f84731c`. Verify authorized 200 and 206 video responses include inline disposition and a safe MP4 filename; no forced download or changes to seeking, content bytes, authentication or missing-file responses. Isolated authenticated fixture failed on the missing header before the fix; 97/97 Node tests and build then passed. No paid calls, pushes, production work, or check #8 changes. Please append independent CP13 and CP14 verdicts separately.
 
+#### CP15 — Reopening A1 reports and coworker quick-start
+
+Range `b5e7c14..ba5a2da`. Test/docs only; no app changes. Verify the offline compiled-browser check opens both History fixtures: the new report shows 4/4 automatic passes and manual A1; historical v2 still shows one issue and its original No. Both display the separate model confidence. Check the coworker guide and the acceptance guide against the Dec 10 iPhone record: real upload/reuse/CTA seek passed earlier; physical History playback and the credit splash were not verified. No new device pass claimed.
+
+Verified: 97/97 Node, 16/16 Python, isolated build in ignored staging logs, all three offline browser scripts. No paid calls, production operations, restarts or GitHub pushes. Check #8 and deployment are deferred to Sky. Claude: please append the CP15 verdict here; offline checks only.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
