@@ -1,8 +1,9 @@
 {
+  "disclosure": false,
   "1": { "t": 200, "tol": 12 },
   "2": { "t": 571, "tol": 12 },
   "3": { "t": 85, "tol": 12 },
-  "4": "yes",
+  "4": "info",
   "5": "yes",
   "6": { "status": "no", "count": 3 },
   "7": { "status": "yes", "pctMin": 15, "pctMax": 35 },

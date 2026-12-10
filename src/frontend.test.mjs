@@ -60,18 +60,19 @@ test('upload screen offers an inline YouTube alternative and enables a valid lin
 test('inline YouTube validation accepts video links but not other hosts or scripts', async () => {
   const {isYouTubeUrl}=await loadModule('./screens/CameraRoll.jsx')
   assert.equal(typeof isYouTubeUrl,'function')
-  for(const url of ['https://youtu.be/jNQXAC9IVRw','https://www.youtube.com/watch?v=jNQXAC9IVRw','https://m.youtube.com/shorts/abc',' https://youtube.com/live/abc '])assert.equal(isYouTubeUrl(url),true,url)
+  for(const url of ['https://youtu.be/jNQXAC9IVRw','https://www.youtube.com/watch?v=jNQXAC9IVRw','https://m.youtube.com/shorts/jNQXAC9IVRw',' https://youtube.com/live/jNQXAC9IVRw '])assert.equal(isYouTubeUrl(url),true,url)
+  assert.equal(isYouTubeUrl('https://youtu.be/not-an-id'),false)
   for(const url of ['', 'javascript:alert(1)','https://youtube.com.evil.example/watch?v=abc','https://example.com/video.mp4','https://youtube.com/','https://youtube.com/watch'])assert.equal(isYouTubeUrl(url),false,url)
 })
 
-test('hash upload starts on Requirements instead of the home screen', async () => {
+test('hash upload opens the complete check form with a History link', async () => {
   const original = globalThis.window
   globalThis.window = { location: { hash: '#upload' } }
   try {
     const App = await component('./App.jsx')
     const html = renderToStaticMarkup(React.createElement(App))
-    assert.match(html, /<h2 class="screen-h2">Requirements<\/h2>/)
-    assert.doesNotMatch(html, /CHECK A VIDEO/)
+    assert.match(html, /<h2 class="screen-h2">Check a Video<\/h2>/)
+    for (const control of ['requirements-text','upload-youtube-url','video-title','Run Check','href="#history"']) assert.ok(html.includes(control))
   } finally { globalThis.window = original }
 })
 
@@ -100,4 +101,15 @@ test('Deep Integration History without verdicts does not imply a passing result'
     { score: null, issues: 0, label: 'NO VERDICTS' })
   assert.deepEqual(summarizeHistory({ kind: 'deep-integration', answers: [{ status: 'yes' }, { status: 'info' }] }),
     { score: 100, issues: 0, label: 'NO FLAGGED ISSUES' })
+})
+
+test('version 2 A1 History counts disclosure and two CTAs among exactly five rules', async () => {
+  const {summarizeHistory}=await loadModule('./screens/History.jsx')
+  const r={kind:'deep-integration',rulesVersion:2,analysis:{sponsorship_disclosure:{found:false}},
+    answers:[1,2,3,4,5,6,7,8].map(n=>({n,status:[5,6,7].includes(n)?'yes':'info',timecodes:[0]}))}
+  assert.deepEqual(summarizeHistory(r),{score:80,issues:1,label:'1 NEED ATTENTION'})
+  r.answers[1].status='missing'
+  assert.equal(summarizeHistory(r).score,60)
+  r.answers[1].status='info';r.analysis.sponsorship_disclosure.found=true
+  assert.equal(summarizeHistory(r).score,100)
 })

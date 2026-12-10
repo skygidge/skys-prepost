@@ -1,8 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react'
 import { TopBar, GlowLogo, CornerBrackets, Toast } from './components/ui.jsx'
-import HomeScreen from './screens/Home.jsx'
+import CheckScreen from './screens/Check.jsx'
 import CampaignsScreen from './screens/Campaigns.jsx'
-import NewCampaignScreen from './screens/NewCampaign.jsx'
 import SourceScreen from './screens/Source.jsx'
 import LinkInputScreen from './screens/LinkInput.jsx'
 import CameraRollScreen from './screens/CameraRoll.jsx'
@@ -15,7 +14,7 @@ import { isUploadEntry } from './routing.mjs'
 const SC = { HOME: 0, CAMP: 1, NEW: 2, SRC: 3, LINK: 4, ROLL: 5, LOAD: 6, RES: 7, HIST: 8, ADMIN: 9 }
 
 const PAGE_LABELS = {
-  [SC.HOME]: 'HOME', [SC.CAMP]: 'REQUIREMENTS', [SC.NEW]: 'NEW',
+  [SC.HOME]: 'CHECK', [SC.CAMP]: 'REQUIREMENTS', [SC.NEW]: 'NEW',
   [SC.SRC]: 'SOURCE', [SC.LINK]: 'LINK', [SC.ROLL]: 'ROLL',
   [SC.LOAD]: 'SCAN', [SC.RES]: 'REPORT', [SC.HIST]: 'HISTORY',
   [SC.ADMIN]: 'ADMIN',
@@ -24,7 +23,7 @@ const PAGE_LABELS = {
 // Hash routes — only persist top-level screens (not mid-flow screens like LOAD/SRC)
 const HASH_TO_SC = {
   '': SC.HOME, home: SC.HOME, briefs: SC.CAMP, campaigns: SC.CAMP,
-  new: SC.NEW, history: SC.HIST, admin: SC.ADMIN, upload: SC.CAMP, check: SC.CAMP,
+  new: SC.HOME, history: SC.HIST, admin: SC.ADMIN, upload: SC.HOME, check: SC.HOME,
 }
 const SC_TO_HASH = {
   [SC.HOME]: '', [SC.CAMP]: 'briefs', [SC.NEW]: 'new',
@@ -34,7 +33,7 @@ const SC_TO_HASH = {
 }
 
 function readHash() {
-  if (isUploadEntry(window.location)) return SC.CAMP
+  if (isUploadEntry(window.location)) return SC.HOME
   const h = window.location.hash.replace('#', '').toLowerCase()
   return HASH_TO_SC[h] ?? SC.HOME
 }
@@ -74,6 +73,7 @@ function AboutOverlay({ onClose }) {
 export default function App() {
   const [scr, setScr] = useState(() => readHash())
   const [cam, setCam] = useState(null)
+  const [jobId,setJobId] = useState(null)
   const [url, setUrl] = useState('')
   const [picked, setPicked] = useState(null)
   const [uploadId, setUploadId] = useState(null)
@@ -91,8 +91,10 @@ export default function App() {
     setTimeout(() => setToast(null), error ? 8000 : 3000)
   }, [])
 
-  const go = useCallback((s) => {
+  const go = useCallback((requested) => {
+    const s = requested === SC.NEW ? SC.HOME : requested
     if (s === SC.HOME || s === SC.CAMP || s === SC.HIST) {
+      setJobId(null)
       setUrl('')
       setPicked(null)
       setUploadId(null)
@@ -104,8 +106,11 @@ export default function App() {
       setCam(null)
     }
     setScr(s)
-    const hash = uploadMode && NAV_MAP[s] === SC.CAMP ? 'upload' : SC_TO_HASH[s] ?? ''
-    window.history.replaceState(null, '', hash ? `#${hash}` : '/')
+    const hash = requested === SC.NEW ? 'new' : SC_TO_HASH[s] ?? ''
+    const dest = hash ? '/#'+hash : '/'
+    if (s===SC.HOME || s===SC.HIST || s===SC.ADMIN || s===SC.CAMP) {
+      if (window.location.pathname+window.location.hash!==dest) window.history.pushState(null,'',dest)
+    } else window.history.replaceState(null,'',dest)
   }, [uploadMode])
 
   // Listen for browser back/forward
@@ -113,6 +118,7 @@ export default function App() {
     const onHash = () => {
       setUploadMode(isUploadEntry(window.location))
       setCam(null)
+      setJobId(null)
       setScr(readHash())
       setUrl('')
       setPicked(null)
@@ -125,19 +131,20 @@ export default function App() {
   }, [])
 
   const navItems = [
-    { id: SC.HOME, l: 'HOME' },
-    { id: SC.CAMP, l: 'CHECK' },
+    { id: SC.HOME, l: 'CHECK' },
     { id: SC.HIST, l: 'HISTORY' },
   ]
 
   const screens = {
-    [SC.HOME]: <HomeScreen go={go} SC={SC} />,
+    [SC.HOME]: <CheckScreen startCustom={window.location.hash==='#new'} openHistory={()=>go(SC.HIST)}
+      onStart={(preset,id)=>{setCam(preset);setJobId(id);go(SC.LOAD)}}
+      picked={picked} setPicked={setPicked} uploadId={uploadId} setUploadId={setUploadId}
+      uploadState={uploadState} setUploadState={setUploadState} meta={meta} setMeta={setMeta} url={url} setUrl={setUrl} />,
     [SC.CAMP]: <CampaignsScreen go={go} SC={SC} cam={cam} setCam={setCam} uploadMode={uploadMode} />,
-    [SC.NEW]:  <NewCampaignScreen go={go} SC={SC} setToast={showToast} setCam={setCam} />,
     [SC.SRC]:  <SourceScreen go={go} SC={SC} cam={cam} />,
     [SC.LINK]: <LinkInputScreen go={go} SC={SC} url={url} setUrl={setUrl} meta={meta} setMeta={setMeta} />,
     [SC.ROLL]: <CameraRollScreen go={go} SC={SC} picked={picked} setPicked={setPicked} uploadId={uploadId} setUploadId={setUploadId} uploadState={uploadState} setUploadState={setUploadState} meta={meta} setMeta={setMeta} uploadMode={uploadMode} url={url} setUrl={setUrl} />,
-    [SC.LOAD]: <LoadingScreen go={go} SC={SC} cam={cam} url={url} uploadId={uploadId} meta={meta} setResult={setResult} />,
+    [SC.LOAD]: <LoadingScreen go={go} SC={SC} cam={cam} jobId={jobId} url={url} uploadId={uploadId} meta={meta} setResult={setResult} />,
     [SC.RES]:  <ResultsScreen go={go} SC={SC} result={result} />,
     [SC.HIST]: <HistoryScreen go={go} SC={SC} setResult={setResult} />,
     [SC.ADMIN]: <AdminScreen go={go} SC={SC} />,
@@ -156,7 +163,7 @@ export default function App() {
           <Toast message={toast} isError={toastError} onDismiss={() => setToast(null)} />
         </div>
 
-        <nav className="bnav">
+        {scr!==SC.HOME && <nav className="bnav">
           {navItems.map(n => {
             const active = NAV_MAP[scr] === n.id
             return (
@@ -168,7 +175,7 @@ export default function App() {
               </button>
             )
           })}
-        </nav>
+        </nav>}
 
         {about && <AboutOverlay onClose={() => setAbout(false)} />}
       </div>

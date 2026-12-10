@@ -9,6 +9,10 @@ const CHUNK_BYTES = 8 * 1024 * 1024 // 50 MiB stalls through the staging tunnel.
 
 export function score(result, expected) {
   return Object.entries(expected).map(([n, want]) => {
+    if (n === 'disclosure') {
+      const actual = result.analysis?.sponsorship_disclosure?.found
+      return {check:n,pass:actual === want,actual,expected:want}
+    }
     const a = result.answers?.find(a => a.n === Number(n))
     let pass = false, actual = a ? `${a.status ?? ''} ${a.answer ?? ''}` : 'MISSING'
     if (a && typeof want === 'string') pass = a.status === want
@@ -17,7 +21,7 @@ export function score(result, expected) {
       pass = Number.isFinite(actual) && Math.abs(actual - want.t) <= want.tol
     } else if (a && 'count' in want) {
       const count = Number(a.answer?.match(/(\d+)\s*[×x]/)?.[1] ?? NaN)
-      actual += `; pairs=${count}`
+      actual += `; demonstrated=${count}`
       pass = a.status === want.status && count === want.count
     } else if (a && 'pctMin' in want) {
       const pct = Number(a.answer?.match(/(\d+(?:\.\d+)?)\s*%/)?.[1] ?? NaN)

@@ -3,30 +3,42 @@ import { Kicker, ScoreRing, HudBtn } from '../components/ui.jsx'
 import { createJob, streamJob } from '../api.js'
 
 const STEP_LABELS = [
-  'Downloading', 'Frames', 'Transcript', 'Disclosure',
-  'Checklist', 'Tone', 'Products', 'Report',
+  ['Video', 10], ['Frames', 28], ['Transcript', 46], ['Requirements', 58], ['Report', 95],
 ]
 
-export default function LoadingScreen({ go, SC, cam, url, uploadId, meta, setResult }) {
+// Retain the creation key across lost POST responses and StrictMode effect replays.
+// Once acknowledged, retries only subscribe to the existing job.
+export function loadingJob(jobId) {
+  let requestId
+  return async (payload, signal) => {
+    if (!jobId) {
+      requestId ??= crypto.randomUUID()
+      jobId = await createJob({ ...payload, requestId }, { signal })
+    }
+    return jobId
+  }
+}
+
+export default function LoadingScreen({ go, SC, cam, url, uploadId, meta, jobId, setResult }) {
   const [prog, setProg] = useState(0)
   const [step, setStep] = useState('Initializing...')
   const [error, setError] = useState(null)
-  const [retrying, setRetrying] = useState(false)
+  const [getJob] = useState(() => loadingJob(jobId))
   const cancelRef = useRef(null)
   const runRef = useRef(0)
   const timerRef = useRef(null)
 
-  function startAnalysis() {
+  function startAnalysis(retryToken) {
     // Cancel any existing analysis before retrying
     if (cancelRef.current) cancelRef.current()
     cancelRef.current = null
     setError(null)
     setProg(0)
     setStep('Initializing...')
-    if (cam?.id && (uploadId || url)) {
-      runJob()
+    if (jobId || (cam?.id && (uploadId || url))) {
+      runJob(retryToken)
     } else {
-      setError('No video source selected')
+      setError(new Error('No video source selected'))
     }
   }
 
@@ -39,7 +51,7 @@ export default function LoadingScreen({ go, SC, cam, url, uploadId, meta, setRes
     }
   }, [])
 
-  async function runJob() {
+  async function runJob(retryToken) {
     const run = ++runRef.current
     const controller = new AbortController()
     let stream
@@ -49,14 +61,14 @@ export default function LoadingScreen({ go, SC, cam, url, uploadId, meta, setRes
       if (runRef.current === run) runRef.current++
     }
     try {
-      const jobId = await createJob({ campaignId: cam.id, ...(uploadId ? { uploadId } : { url: url.trim() }), ...meta }, { signal: controller.signal })
+      const id = await getJob(jobId ? null : { campaignId: cam.id, ...(uploadId ? { uploadId } : { url: url.trim() }), ...meta }, controller.signal)
       if (controller.signal.aborted || runRef.current !== run) return
       stream = streamJob(
-        jobId,
+        id,
         (event) => {
           if (event.step) setStep(event.step)
           if (event.progress != null) setProg(event.progress)
-        }
+        }, { retryToken }
       )
       const result = await stream
       if (controller.signal.aborted || runRef.current !== run) return
@@ -66,7 +78,7 @@ export default function LoadingScreen({ go, SC, cam, url, uploadId, meta, setRes
       timerRef.current = setTimeout(() => go(SC.RES), 400)
     } catch (err) {
       if (controller.signal.aborted || runRef.current !== run || err.message === 'Cancelled') return
-      setError(err.message)
+      setError(err)
     }
   }
 
@@ -83,11 +95,11 @@ export default function LoadingScreen({ go, SC, cam, url, uploadId, meta, setRes
         {error ? (
           <div className="load-error">
             <div className="load-error-icon">{'!'}</div>
-            <div className="load-error-title">ANALYSIS FAILED</div>
-            <p className="load-error-msg">{error}</p>
+            <div className="load-error-title">{error.retryToken ? 'ANALYSIS FAILED' : 'UNABLE TO CONNECT'}</div>
+            <p className="load-error-msg">{error.message}</p>
             <div className="load-error-actions">
-              <HudBtn kind="primary" onClick={() => { setRetrying(true); startAnalysis(); setTimeout(() => setRetrying(false), 500) }}>
-                {retrying ? 'RETRYING...' : 'TRY AGAIN'}
+              <HudBtn kind="primary" onClick={() => startAnalysis(error.retryToken)}>
+                {error.retryToken ? 'RETRY ANALYSIS' : 'RECONNECT'}
               </HudBtn>
               <HudBtn kind="ghost" onClick={() => go(SC.HOME)}>BACK TO HOME</HudBtn>
             </div>
@@ -107,8 +119,7 @@ export default function LoadingScreen({ go, SC, cam, url, uploadId, meta, setRes
         )}
 
         <div className="load-rail">
-          {STEP_LABELS.map((label, i) => {
-            const threshold = (i + 1) * 12
+          {STEP_LABELS.map(([label, threshold], i) => {
             const active = prog >= threshold
             return (
               <div key={i} className={`rail-step ${active ? 'is-on' : ''}`}>
@@ -118,7 +129,7 @@ export default function LoadingScreen({ go, SC, cam, url, uploadId, meta, setRes
             )
           })}
         </div>
-        {!error && <HudBtn kind="ghost" onClick={() => { cancelRef.current?.(); go(uploadId ? SC.ROLL : SC.LINK) }}>CANCEL SCAN</HudBtn>}
+        {!error && <HudBtn kind="ghost" onClick={() => { cancelRef.current?.(); clearTimeout(timerRef.current); go(jobId ? SC.HOME : uploadId ? SC.ROLL : SC.LINK) }}>CANCEL SCAN</HudBtn>}
       </div>
     </div>
   )

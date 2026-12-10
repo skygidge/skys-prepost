@@ -13,7 +13,7 @@ const STALE_MS = 2 * 60 * 60 * 1000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const OWNED_FILE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.\d{1,3}(?:\.[0-9a-f-]{36})?\.(?:part|chunk)|\.(?:upload|assemble\.part))$/i
 function fail(status, message, extra = {}) { throw Object.assign(new Error(message), { status, ...extra }) }
-function uuid(id) { if (typeof id !== 'string' || !UUID.test(id)) fail(400, 'Invalid upload ID'); return id.toLowerCase() }
+function uuid(id, label = 'upload') { if (typeof id !== 'string' || !UUID.test(id)) fail(400, `Invalid ${label} ID`); return id.toLowerCase() }
 function integer(n) { return typeof n === 'number' ? Number.isSafeInteger(n) : typeof n === 'string' && /^(0|[1-9]\d*)$/.test(n) }
 function count(n) { if (!integer(n) || Number(n) < 1 || Number(n) > 400) fail(400, 'total must be an integer from 1 to 400'); return Number(n) }
 async function fileStat(path) {
@@ -26,9 +26,8 @@ async function fileStat(path) {
  *     validateCampaign: async id => { ...return campaign exists... }, pendingUploads })
  *   router.use(uploads.router) // parent router mounted at /api/analyze
  *   uploads.startSweeper()    // once; stopSweeper() on shutdown
- * In /stream BEFORE enqueueing: const input = await uploads.resolveStream(req.query).
- * Pass input.url/videoPath/campaignId/meta to runPipeline. In the outer finally,
- * input.release() (including disconnect/error paths; hold until pipeline ends).
+ * Register /stream with uploads.streamHandler(run, sendSSE); run enqueues the
+ * paid pipeline. The shared attempt (not an individual client) owns the lease.
  * Replace rename(uploadedPath, videoPath) in runPipeline with
  *   await uploads.prepareUploadFile(uploadedPath, workDir)
  * which returns workDir/video.mp4, preserving the original for retries.
@@ -44,7 +43,7 @@ export function createUploadService({ tmpDir, detectSource, validateCampaign, pe
   if (!Number.isSafeInteger(maxChunkBytes) || maxChunkBytes < 1 || maxChunkBytes > MAX_CHUNK_BYTES) throw new TypeError('Invalid chunk limit')
   tmpDir = resolve(tmpDir)
   const router = Router(), completedUploads = new Map(), jobs = new Map()
-  const sessions = new Map(), locks = new Map(), activePaths = new Map()
+  const sessions = new Map(), locks = new Map(), activePaths = new Map(), requests = new Map()
   let timer, sweeping
   const pathFor = (id, suffix) => join(tmpDir, `${id}.${suffix}`)
   async function locked(id, fn) {
@@ -53,7 +52,7 @@ export function createUploadService({ tmpDir, detectSource, validateCampaign, pe
     locks.set(id, task)
     try { return await task } finally { if (locks.get(id) === task) locks.delete(id) }
   }
-  function live(entry) { return entry && now() - entry.created < JOB_TTL_MS }
+  function live(entry) { return entry && (entry.attempt?.running || now() - entry.created < JOB_TTL_MS) }
   function touch(id, total) {
     const s = sessions.get(id)
     if (s && s.total !== total) fail(409, 'Chunk total conflicts with existing upload')
@@ -143,10 +142,9 @@ export function createUploadService({ tmpDir, detectSource, validateCampaign, pe
       } finally { await rm(part, { force: true }) }
     })
   }
-  async function validateInput(body = {}) {
+  function normalizeInput(body = {}) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) fail(400, 'Expected job metadata')
     if (typeof body.campaignId !== 'string' || !/^[a-zA-Z0-9_-]{1,200}$/.test(body.campaignId)) fail(400, 'Invalid campaign ID')
-    if (!await validateCampaign(body.campaignId)) fail(404, 'Campaign not found')
     if ((body.url !== undefined) === (body.uploadId !== undefined)) fail(400, 'Exactly one of url or uploadId is required')
     for (const field of ['title', 'description']) if (body[field] !== undefined && typeof body[field] !== 'string') fail(400, `Invalid ${field}`)
     const result = { campaignId: body.campaignId, meta: { title: (body.title || '').slice(0, 300), description: (body.description || '').slice(0, 5000) } }
@@ -155,6 +153,12 @@ export function createUploadService({ tmpDir, detectSource, validateCampaign, pe
       result.url = body.url
     } else {
       result.uploadId = uuid(body.uploadId)
+    }
+    return result
+  }
+  async function validateSource(result) {
+    if (!await validateCampaign(result.campaignId)) fail(404, 'Campaign not found')
+    if (result.uploadId) {
       const upload = completedUploads.get(result.uploadId)
       if (!live(upload) || !await fileStat(upload.path)) fail(404, 'Upload not found or expired')
       result.videoPath = upload.path
@@ -162,16 +166,33 @@ export function createUploadService({ tmpDir, detectSource, validateCampaign, pe
     return result
   }
   async function createJob(body) {
-    const input = await validateInput(body), jobId = randomUUID()
-    jobs.set(jobId, { ...input, created: now() })
-    return { jobId }
+    const input = normalizeInput(body)
+    const key = body.requestId === undefined ? null : uuid(body.requestId, 'request')
+    const fingerprint = key && createHash('sha256').update(JSON.stringify([input.campaignId,
+      input.url, input.uploadId, body.title ?? '', body.description ?? ''])).digest('hex')
+    async function bind() {
+      const previous = requests.get(key), job = jobs.get(previous)
+      if (live(job)) {
+        if (job.fingerprint !== fingerprint) fail(409, 'Request ID already used for different job inputs')
+        return { jobId: previous }
+      }
+      await validateSource(input)
+      const jobId = randomUUID()
+      jobs.set(jobId, { ...input, key, fingerprint, created: now() })
+      if (key) requests.set(key, jobId)
+      return { jobId }
+    }
+    return key ? locked('job:' + key, bind) : bind()
   }
   async function resolveStream(query = {}) {
     let input
     if (query.jobId !== undefined) {
       if (typeof query.jobId !== 'string' || !UUID.test(query.jobId)) fail(400, 'Invalid job ID')
       const job = jobs.get(query.jobId)
-      if (live(job)) input = { ...job }
+      if (live(job)) {
+        const { url, uploadId, videoPath, campaignId, meta } = job
+        input = { url, uploadId, videoPath, campaignId, meta }
+      }
       else {
         const legacy = pendingUploads.get(query.jobId)
         if (!live(legacy)) fail(404, 'Job not found or expired')
@@ -179,7 +200,7 @@ export function createUploadService({ tmpDir, detectSource, validateCampaign, pe
         if (typeof campaignId !== 'string' || !/^[a-zA-Z0-9_-]{1,200}$/.test(campaignId) || !await validateCampaign(campaignId)) fail(400, 'Invalid campaign ID')
         input = { videoPath: legacy.path, campaignId, meta: { title: '', description: '' } }
       }
-    } else input = await validateInput(query)
+    } else input = await validateSource(normalizeInput(query))
     if (input.videoPath && !await fileStat(input.videoPath)) fail(404, 'Upload not found or expired')
     const path = input.videoPath
     if (path) activePaths.set(path, (activePaths.get(path) || 0) + 1)
@@ -190,6 +211,67 @@ export function createUploadService({ tmpDir, detectSource, validateCampaign, pe
       if (path) { const n = activePaths.get(path) - 1; if (n) activePaths.set(path, n); else activePaths.delete(path) }
     } }
   }
+  // One attempt owns the input lease, even if every subscriber disconnects.
+  // Keep just the latest event for late subscribers, never an unbounded log.
+  function startAttempt(owner, input, run) {
+    const attempt = { running: true, listeners: new Set(), last: null }
+    owner.attempt = attempt
+    function emit(event, data) {
+      attempt.last = { event, data }
+      for (const send of attempt.listeners) send(event, data)
+    }
+    function finish(event, data) {
+      attempt.running = false
+      owner.created = now()
+      input.release()
+      emit(event, data)
+      attempt.listeners.clear()
+    }
+    Promise.resolve().then(() => run({ ...input, onProgress: data => emit('progress', data) }))
+      .then(result => finish('result', result),
+        err => finish('error', { error: err.message, retryToken: randomUUID() }))
+    return attempt
+  }
+  function streamHandler(run, sendSSE) {
+    return async (req, res) => {
+      const query = req.query
+      const owner = jobs.get(query.jobId) || pendingUploads.get(query.jobId) || {}
+      const reusable = () => live(owner) && owner.attempt &&
+        !(owner.attempt.last?.event === 'error' && owner.attempt.last.data.retryToken === query.retry)
+      let attempt
+      try {
+        if (!reusable()) {
+          const input = await resolveStream(query)
+          // Another subscriber can win the race while the file is being checked.
+          if (res.destroyed) { input.release(); return }
+          if (query.jobId && !live(owner)) { input.release(); fail(404, 'Job not found or expired') }
+          if (reusable()) input.release()
+          else startAttempt(owner, input, run)
+        }
+        attempt = owner.attempt
+      } catch (err) { return res.status(err.status || 500).json({ error: err.message }) }
+
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' })
+      res.flushHeaders()
+      const hb = setInterval(() => {
+        try { if (!res.destroyed) res.write(': hb\n\n') } catch { drop() }
+      }, 15000)
+      const detach = () => { clearInterval(hb); attempt.listeners.delete(send) }
+      const drop = () => { detach(); res.destroy() }
+      const send = (event, data) => {
+        if (res.destroyed || res.writableEnded) return detach()
+        try {
+          sendSSE(res, event, data)
+          if (event !== 'progress') { detach(); res.end() }
+        } catch { drop() } // A failed connection is not a failed pipeline.
+      }
+      res.once('close', detach)
+      res.once('error', drop)
+      if (attempt.running) attempt.listeners.add(send)
+      if (attempt.last) send(attempt.last.event, attempt.last.data)
+    }
+  }
   async function prepareUploadFile(source, workDir) {
     await mkdir(workDir, { recursive: true })
     const destination = join(workDir, 'video.mp4')
@@ -199,10 +281,14 @@ export function createUploadService({ tmpDir, detectSource, validateCampaign, pe
   async function sweepOnce() {
     const protectedPaths = new Set(activePaths.keys())
     for (const [id, job] of jobs) {
-      if (!live(job)) jobs.delete(id)
+      if (!live(job)) {
+        jobs.delete(id)
+        if (requests.get(job.key) === id) requests.delete(job.key)
+      }
       else if (job.videoPath) protectedPaths.add(job.videoPath)
     }
     for (const [id, entry] of pendingUploads) {
+      if (!live(entry)) delete entry.attempt
       if (!live(entry) && now() - entry.created >= STALE_MS && !protectedPaths.has(entry.path)) {
         // Legacy Multer names have no extension and are not matched by OWNED_FILE.
         // Only unlink a registered regular file directly inside our temp root.
@@ -250,5 +336,5 @@ export function createUploadService({ tmpDir, detectSource, validateCampaign, pe
   router.post('/upload-chunk', route(receiveChunk))
   router.post('/upload-complete', route(req => completeUpload(req.body)))
   router.post('/jobs', route(req => createJob(req.body)))
-  return { router, completedUploads, jobs, resolveStream, prepareUploadFile, createJob, completeUpload, sweep, startSweeper, stopSweeper }
+  return { router, completedUploads, jobs, streamHandler, resolveStream, prepareUploadFile, createJob, completeUpload, sweep, startSweeper, stopSweeper }
 }

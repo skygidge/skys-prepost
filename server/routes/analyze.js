@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { resolve, join } from 'path'
+import { join } from 'path'
 import { readFile, mkdir, rename, writeFile, rm } from 'fs/promises'
 import multer from 'multer'
 import { PATHS } from '../config.js'
@@ -9,6 +9,8 @@ import { transcribe } from '../lib/transcribe.js'
 import { analyzeWithClaude } from '../lib/analyze.js'
 import { logApiUsage } from '../lib/usage.js'
 import { analyzeDeepIntegration } from '../lib/deepIntegration.js'
+import { analyzeCustom } from '../lib/customGrader.js'
+import { currentCampaign, campaignPath, campaignResultFields } from '../lib/currentCampaign.js'
 import { createUploadService } from '../lib/uploads.js'
 
 const router = Router()
@@ -87,15 +89,15 @@ function sendSSE(res, event, data) {
 async function runPipeline({ url, videoPath: uploadedPath, campaignId, onProgress, meta = {} }) {
   const source = url ? detectSource(url) : 'upload'
 
-  const campaignPath = resolve(PATHS.campaigns, `${campaignId}.json`)
-  if (!campaignPath.startsWith(resolve(PATHS.campaigns))) {
+  const filePath = campaignPath(PATHS.campaigns,campaignId)
+  if (!filePath) {
     throw new Error('Invalid campaign ID')
   }
 
   let campaign
   try {
-    const raw = await readFile(campaignPath, 'utf8')
-    campaign = JSON.parse(raw)
+    const raw = await readFile(filePath, 'utf8')
+    campaign = await currentCampaign(JSON.parse(raw))
   } catch {
     throw new Error('Campaign not found')
   }
@@ -126,15 +128,16 @@ async function runPipeline({ url, videoPath: uploadedPath, campaignId, onProgres
     onProgress({ step: 'Extracting frames...', progress: 28 })
     const framesDir = join(workDir, 'frames')
     const deep = campaign.kind === 'deep-integration'
-    const extraction = await extractFrames(videoPath, framesDir, deep ? { maxFrames: 80, width: 1024 } : {})
+    const custom = campaign.kind === 'custom'
+    const extraction = await extractFrames(videoPath, framesDir, deep || custom ? { maxFrames: 80, width: 1024 } : {})
 
     onProgress({ step: 'Transcribing audio...', progress: 46 })
     const videoUrl = source === 'youtube' ? url : null
     const transcript = await transcribe(videoPath, videoUrl, workDir)
 
-    const steps = deep ? ['Finding CTAs…', 'Measuring dedicated segment…', 'Counting feature showcases…', 'Estimating A1 drone footage…'] : ['Checking sponsorship disclosure...', `Matching ${campaign.name} checklist...`, 'Analyzing tone & sentiment...', 'Inventorying products...']
+    const steps = deep ? ['Finding CTAs…', 'Measuring dedicated segment…', 'Counting feature showcases…', 'Estimating A1 drone footage…'] : custom ? ['Checking saved requirements against video evidence…'] : ['Checking sponsorship disclosure...', `Matching ${campaign.name} checklist...`, 'Analyzing tone & sentiment...', 'Inventorying products...']
     for (const [i, step] of steps.entries()) onProgress({step,progress:58+i*8})
-    const claudeResult = await (deep ? analyzeDeepIntegration : analyzeWithClaude)({
+    const claudeResult = await (deep ? analyzeDeepIntegration : custom ? analyzeCustom : analyzeWithClaude)({
       frames: extraction.frames,
       transcript: { ...transcript, duration: extraction.duration },
       campaign,
@@ -142,7 +145,8 @@ async function runPipeline({ url, videoPath: uploadedPath, campaignId, onProgres
       meta,
     })
 
-    if (!deep) logApiUsage({ type: 'analysis', usage: claudeResult.usage })
+    // The structured custom and deep calls already record usage.
+    if (!deep && !custom) logApiUsage({ type: 'analysis', usage: claudeResult.usage })
 
     onProgress({ step: 'Building report...', progress: 95 })
 
@@ -155,9 +159,8 @@ async function runPipeline({ url, videoPath: uploadedPath, campaignId, onProgres
       duration: extraction.duration,
       frameCount: extraction.frames.length,
       transcriptSource: transcript.source,
-      analysis: claudeResult.analysis,
+      ...campaignResultFields(campaign.kind,claudeResult),
       meta,
-      ...(deep ? { kind: 'deep-integration', answers: claudeResult.answers } : {}),
       timestamp: new Date().toISOString(),
     }
 
@@ -200,40 +203,7 @@ router.post('/', async (req, res) => {
   }
 })
 
-router.get('/stream', async (req, res) => {
-  let input
-  try { input = await uploads.resolveStream(req.query) }
-  catch(err) { return res.status(err.status || 500).json({error:err.message}) }
-
-  res.writeHead(200, {
-    'Content-Type': 'text/event-stream',
-    'Cache-Control': 'no-cache',
-    'Connection': 'keep-alive',
-    'X-Accel-Buffering': 'no',
-  })
-
-  let closed = false
-  const hb = setInterval(() => { if (!closed) res.write(': hb\n\n') }, 15000)
-  req.on('close', () => { closed = true; clearInterval(hb) })
-
-  try {
-    const pipelineArgs = { ...input, onProgress: (data) => { if (!closed) sendSSE(res, 'progress', data) } }
-
-    const result = await enqueuePipeline(() => runPipeline(pipelineArgs))
-    if (!closed) {
-      sendSSE(res, 'result', result)
-    }
-  } catch (err) {
-    console.error('SSE pipeline failed:', err)
-    if (!closed) {
-      sendSSE(res, 'error', { error: err.message })
-    }
-  } finally {
-    clearInterval(hb)
-    input.release()
-    if (!closed) res.end()
-  }
-})
+router.get('/stream', uploads.streamHandler(args => enqueuePipeline(() => runPipeline(args)), sendSSE))
 
 router.post('/upload', (req, res, next) => {
   upload.single('video')(req, res, (err) => {

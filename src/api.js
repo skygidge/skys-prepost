@@ -12,16 +12,19 @@ export async function getHistory() {
   return res.json()
 }
 
-export async function createCampaign({ name, brief, file }) {
+export async function createCampaign({ name = '', brief, file, requestId }) {
   const formData = new FormData()
   formData.append('name', name)
+  if (requestId) formData.append('requestId', requestId)
   if (brief) formData.append('brief', brief)
   if (file) formData.append('file', file)
 
-  const res = await fetch(`${BASE}/campaigns`, {
-    method: 'POST',
-    body: formData,
-  })
+  // Browsers normalize multipart text to CRLF. JSON preserves the editor text;
+  // existing file/legacy clients retain their multipart format.
+  const body = requestId && !file
+    ? {headers:{'Content-Type':'application/json'}, body:JSON.stringify({name,brief,requestId})}
+    : {body:formData}
+  const res = await fetch(`${BASE}/campaigns`, {method:'POST', ...body})
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
     throw new Error(data.error || 'Failed to create campaign')
@@ -117,8 +120,36 @@ export function analyzeSSE(payload, onProgress) {
   return promise
 }
 
-export function streamJob(jobId, onProgress) {
-  return analyzeSSE({ jobId }, onProgress)
+export function streamJob(jobId, onProgress, { retryToken } = {}) {
+  const params = new URLSearchParams({ jobId })
+  if (retryToken) params.set('retry', retryToken)
+  const source = new EventSource(`${BASE}/analyze/stream?${params}`)
+  let cancel, closed = false
+  const promise = new Promise((resolve, reject) => {
+    const finish = (settle, value) => {
+      if (closed) return
+      closed = true
+      source.close()
+      settle(value)
+    }
+    cancel = () => finish(reject, new Error('Cancelled'))
+    source.addEventListener('progress', e => {
+      if (!closed) { try { onProgress(JSON.parse(e.data)) } catch {} }
+    })
+    source.addEventListener('result', e => {
+      try { finish(resolve, JSON.parse(e.data)) }
+      catch { finish(reject, new Error('Invalid report data')) }
+    })
+    source.addEventListener('error', e => {
+      let data
+      try { data = JSON.parse(e.data) } catch {}
+      const error = new Error(data?.error || 'Connection to analysis lost')
+      if (data?.retryToken) error.retryToken = data.retryToken
+      finish(reject, error)
+    })
+  })
+  promise.cancel = cancel
+  return promise
 }
 
 async function postJSON(path, payload, signal) {

@@ -2113,3 +2113,6 @@ button {
     max-width: 700px;
   }
 }
+.check-fields { border:0; padding:0; margin:0; min-inline-size:0 }
+.check-fields > .field-label, .check-source { margin-top:1.15rem }
+.check-history { display:flex; width:fit-content; min-height:44px; align-items:center; margin:1rem auto; color:var(--ice); font-size:.875rem; text-decoration:underline }

@@ -2,20 +2,15 @@ import React, { useRef, useState, useEffect } from 'react'
 import { Back, HudBtn } from '../components/ui.jsx'
 import VideoMeta from '../components/VideoMeta.jsx'
 import { uploadInChunks } from '../api.js'
+import { getYouTubeId } from '../youtube.mjs'
 
 const MAX_SIZE = 3 * 1024 ** 3
 
 export function isYouTubeUrl(value) {
-  try {
-    const u=new URL(value.trim())
-    if (!['http:','https:'].includes(u.protocol) || u.username || u.password) return false
-    if (['youtu.be','www.youtu.be'].includes(u.hostname)) return u.pathname.split('/').filter(Boolean).length===1
-    if (!['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname)) return false
-    return (u.pathname==='/watch' && !!u.searchParams.get('v')) || /^\/(shorts|live|embed)\/[^/]+\/?$/.test(u.pathname)
-  } catch { return false }
+  return !!getYouTubeId(value)
 }
 
-export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, setUploadId, uploadState, setUploadState, meta, setMeta, uploadMode, url = '', setUrl }) {
+export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, setUploadId, uploadState, setUploadState, meta, setMeta, uploadMode, url = '', setUrl, inline=false, onRun, canRun=true }) {
   const fileRef = useRef(null)
   const controller = useRef(null)
   const [dragging, setDragging] = useState(false)
@@ -71,9 +66,9 @@ export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, 
     setUrl(value)
   }
   return (
-    <div className="screen">
-      <Back onClick={() => go(uploadMode ? SC.CAMP : SC.SRC)} />
-      <h2 className="screen-h2">Upload Video</h2>
+    <div className={inline?'check-source':'screen'}>
+      {!inline && <Back onClick={() => go(uploadMode ? SC.CAMP : SC.SRC)} />}
+      <h2 className={inline?'field-label':'screen-h2'}>{inline?'Video source':'Upload Video'}</h2>
       <p className="screen-sub">Choose a video or drag and drop · Up to 3 GB</p>
       <input ref={fileRef} type="file" accept="video/*" style={{ display: 'none' }}
         onChange={e => { handleFile(e.target.files?.[0]); e.target.value = '' }} />
@@ -102,12 +97,12 @@ export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, 
         {hasLink && !validLink && <div id="upload-youtube-error" className="link-error" role="alert">Enter a valid YouTube video or youtu.be link.</div>}
         <p className="form-foot">Use a video file or a YouTube link. Choosing one replaces the other.</p>
       </div>
-      {(picked || hasLink) && <>
+      {(inline || picked || hasLink) && <>
         {picked && <p className="form-foot">Keep this screen open while uploading</p>}
         <VideoMeta meta={meta} setMeta={setMeta} />
         {picked && uploading && <HudBtn kind="ghost" onClick={cancelUpload}>CANCEL UPLOAD</HudBtn>}
         {picked && ['error', 'cancelled'].includes(uploadState.status) && <HudBtn kind="ghost" onClick={() => handleFile(picked)}>RETRY UPLOAD</HudBtn>}
-        <HudBtn disabled={!ready} kind="primary" style={{ marginTop: 16 }} onClick={() => go(SC.LOAD)}>RUN SCAN</HudBtn>
+        <HudBtn disabled={!ready || !canRun} kind="primary" style={{ marginTop: 16 }} onClick={inline?onRun:() => go(SC.LOAD)}>{inline?'Run Check':'RUN SCAN'}</HudBtn>
       </>}
     </div>
   )

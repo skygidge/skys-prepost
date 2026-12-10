@@ -1,6 +1,8 @@
 import React, { useState, useRef } from 'react'
 import { Back, SecLabel, ScoreRing, TcButton, Pill, HudBtn } from '../components/ui.jsx'
 import DeepIntegrationReport from '../components/DeepIntegrationReport.jsx'
+import { NativeReportVideo, YouTubeReportVideo } from '../components/ReportVideo.jsx'
+import { getYouTubeId } from '../youtube.mjs'
 
 function copyText(text) {
   return navigator.clipboard.writeText(text).catch(() => {})
@@ -8,7 +10,6 @@ function copyText(text) {
 
 export default function ResultsScreen({ go, SC, result }) {
   const [copied, setCopied] = useState({})
-  const [videoErr, setVideoErr] = useState(false)
   const videoRef = useRef(null)
 
   if (!result?.analysis) {
@@ -40,11 +41,7 @@ export default function ResultsScreen({ go, SC, result }) {
   }
 
   function seekTo(seconds) {
-    if (videoRef.current) {
-      videoRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      videoRef.current.currentTime = seconds
-      videoRef.current.play().catch(() => {})
-    }
+    if (Number.isFinite(seconds) && seconds >= 0) videoRef.current?.seek(seconds)
   }
 
   function parseTC(tc) {
@@ -58,6 +55,7 @@ export default function ResultsScreen({ go, SC, result }) {
   }
 
   const videoUrl = result.id ? `/api/video/${result.id}` : null
+  const youtubeId = !result.source || result.source === 'youtube' ? getYouTubeId(result.url) : null
 
   return (
     <div className="screen res-screen">
@@ -67,19 +65,9 @@ export default function ResultsScreen({ go, SC, result }) {
       </div>
       <Pill kind={result.kind === 'deep-integration' ? 'ice' : score >= 80 ? 'ok' : 'no'}>{result.campaignName || 'ANALYSIS'}</Pill>
 
-      {videoUrl && !videoErr && (
-        <div className="res-video-wrap">
-          <video
-            ref={videoRef}
-            className="res-video"
-            src={videoUrl}
-            controls
-            playsInline
-            preload="metadata"
-            onError={() => setVideoErr(true)}
-          />
-        </div>
-      )}
+      {youtubeId
+        ? <YouTubeReportVideo key={`${result.id}:${youtubeId}`} ref={videoRef} videoId={youtubeId} />
+        : videoUrl && <NativeReportVideo key={videoUrl} ref={videoRef} src={videoUrl} />}
 
       {result.kind === 'deep-integration' ? <DeepIntegrationReport result={result} seekTo={seekTo} parseTC={parseTC} /> : <>
       {sp && (

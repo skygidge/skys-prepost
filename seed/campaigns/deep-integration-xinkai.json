@@ -1,65 +1,45 @@
 {
   "id": "deep-integration-xinkai",
-  "name": "Deep Integration 5 Rules Check - Xinkai Wang",
+  "name": "A1 Deep Integration 5 Rules Check – Xinkai Wang",
   "kind": "deep-integration",
   "pinned": true,
-  "description": "CTA timing, dedicated segment, feature+BTS count, A1 drone share, title/description",
+  "description": "In-video CTAs, sponsor segment start, feature demonstrations, A1 footage share, and Antigravity disclosure.",
   "checklist": [
     {
       "id": 1,
-      "point": "Where is the first CTA?",
-      "item": "Where is the first CTA?",
+      "point": "Include two distinct CTAs in the video, spoken or on-screen. Spoken and on-screen versions of the same event count once; a later separate reminder can repeat the wording.",
+      "item": "Include two distinct CTAs in the video, spoken or on-screen. Spoken and on-screen versions of the same event count once; a later separate reminder can repeat the wording.",
       "required": true,
       "suggested_placement": ""
     },
     {
       "id": 2,
-      "point": "Where is the second CTA?",
-      "item": "Where is the second CTA?",
+      "point": "Start the dedicated sponsor segment before 3:00, regardless of video length. There is no minimum segment duration.",
+      "item": "Start the dedicated sponsor segment before 3:00, regardless of video length. There is no minimum segment duration.",
       "required": true,
       "suggested_placement": ""
     },
     {
       "id": 3,
-      "point": "Where is the dedicated segment?",
-      "item": "Where is the dedicated segment?",
+      "point": "Discuss at least four distinct A1 features and show matching demonstration footage for every feature discussed. The demonstration can also serve as BTS.",
+      "item": "Discuss at least four distinct A1 features and show matching demonstration footage for every feature discussed. The demonstration can also serve as BTS.",
       "required": true,
       "suggested_placement": ""
     },
     {
       "id": 4,
-      "point": "Is the total dedicated segment at least 3 minutes long?",
-      "item": "Is the total dedicated segment at least 3 minutes long?",
+      "point": "At least 20% of the whole video should be A1 footage (round the estimated percentage before comparing). An aerial viewpoint alone is not evidence of A1 capture.",
+      "item": "At least 20% of the whole video should be A1 footage (round the estimated percentage before comparing). An aerial viewpoint alone is not evidence of A1 capture.",
       "required": true,
       "suggested_placement": ""
     },
     {
       "id": 5,
-      "point": "Does the dedicated segment appear within the first third or the first three minutes?",
-      "item": "Does the dedicated segment appear within the first third or the first three minutes?",
-      "required": true,
-      "suggested_placement": ""
-    },
-    {
-      "id": 6,
-      "point": "Do they show 4× key-feature showcases with corresponding BTS?",
-      "item": "Do they show 4× key-feature showcases with corresponding BTS?",
-      "required": true,
-      "suggested_placement": ""
-    },
-    {
-      "id": 7,
-      "point": "Is at least 20% of the final video shot with the A1 drone?",
-      "item": "Is at least 20% of the final video shot with the A1 drone?",
-      "required": true,
-      "suggested_placement": ""
-    },
-    {
-      "id": 8,
-      "point": "What's the video title and description?",
-      "item": "What's the video title and description?",
+      "point": "Explicitly identify Antigravity as sponsor, spoken or in clear on-screen text. Check disclosure separately from segment timing.",
+      "item": "Explicitly identify Antigravity as sponsor, spoken or in clear on-screen text. Check disclosure separately from segment timing.",
       "required": true,
       "suggested_placement": ""
     }
-  ]
+  ],
+  "brief": "1. Include two distinct CTAs in the video, spoken or on-screen. Spoken and on-screen versions of the same event count once; a later separate reminder can repeat the wording.\n2. Start the dedicated sponsor segment before 3:00, regardless of video length. There is no minimum segment duration.\n3. Discuss at least four distinct A1 features and show matching demonstration footage for every feature discussed. The demonstration can also serve as BTS.\n4. At least 20% of the whole video should be A1 footage (round the estimated percentage before comparing). An aerial viewpoint alone is not evidence of A1 capture.\n5. Explicitly identify Antigravity as sponsor, spoken or in clear on-screen text. Check disclosure separately from segment timing."
 }
