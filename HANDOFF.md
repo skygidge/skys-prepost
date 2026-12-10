@@ -168,6 +168,8 @@ Template:
 - CP10 follow-up on ee21c5e: public YouTube URL → real download and two timestamped evidence rows → reopen from History → embedded player's own clock showed 2s and 12s at the respective taps on desktop. Fallback links updated to both times. All nine report-player regressions passed, including blocked embed/retry and manual playback after autoplay denial (controlled tests, not a physical phone). Updated the acceptance checklist to distinguish Answered from compliance scores.
 - Release gates still open: current-candidate physical iPhone Safari upload/reuse/native seek and History playback, and independent Claude review. No USB iPhone detected. Read-only Claude Code review attempt returned 401 invalid OAuth; no reviewer verdict, push or production release.
 
+- Blocked-embed browser gate: desktop Chromium against the compiled bundle, synthetic saved report and deliberately blocked iframe API. Clicking both fallback links opened their correct destinations at 2s and 12s; Retry made a fresh attempt. No third-party traffic or real user data. Run `node scripts/blocked-embed-smoke.mjs dist` with the same browser settings as the form smoke. This is not an iOS Safari device result.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
