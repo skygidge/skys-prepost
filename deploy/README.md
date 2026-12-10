@@ -4,6 +4,26 @@ These are the launchd agent configs installed on the Insta360 LA Mac Studio (`in
 
 ## What's here
 
+### Staging-only report video retention
+
+The Mac Studio user agent `com.skysprepost.staging-video-retention` runs at
+login/load and hourly while the user session is active. On the first sweep
+after five full days it unlinks only regular, singly-linked
+`server/tmp/<scan UUID>/video.mp4` copies in the staging checkout. It uses the
+later of the video and scan directory creation/modification times so a copied
+file with an old source timestamp is not expired early. It never recursively
+removes a directory, follows a symlink, edits report history, or contacts YouTube.
+Upload-only reports lose local playback; their findings and timestamps remain.
+YouTube embeds/links still use the original video, subject to YouTube availability.
+
+Preview counts without deleting: from staging, `/usr/bin/python3 -B scripts/staging_video_retention.py`.
+Test with disposable files: `/usr/bin/python3 -B test/staging_retention_test.py`.
+Verify the schedule/last exit: `launchctl print gui/$(id -u)/com.skysprepost.staging-video-retention`.
+The plist is copied to the Mac user's Library/LaunchAgents directory; the job
+is independent of both web servers. No production cleanup is configured.
+
+### Production services
+
 - `launchd/com.skysprepost.server.plist` — runs `node server/index.js` on boot (port 3001)
 - `launchd/com.skysprepost.tunnel.plist` — runs `cloudflared tunnel run skys-prepost` on boot (routes skysprepost.app → localhost:3001)
 
