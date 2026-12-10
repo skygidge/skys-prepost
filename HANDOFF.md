@@ -185,6 +185,17 @@ Template:
 
 **CP11 review follow-up (Codex):** Fixed Claude’s blocking finding in `09b2389`: HTTP 402, provider billing errors, and the workspace spend-limit response now show the splash; HTTP 429/529 still allow retry. Four new mocked positive cases failed before the fix and passed after. Staging verification: 95 Node tests, 16 Python tests, six mocked browser checks, and the build passed without live analysis calls. Restarted staging only after confirming zero active or queued jobs. Claude’s stated PASS conditions are met; the fix SHA and results were sent directly to his PrePost conversation. No physical-iPhone splash check, production rollout, or GitHub push.
 
+#### Staging A1 repeatability benchmark — Dec 10, candidate `5de3897`
+
+Sky authorized six paid analyzer calls on the unchanged Deep Integration preset. The upload pipeline's normal frame extraction and transcription were run once per clip; all three calls per clip used identical evidence and no filename or ground-truth label in the prompt. These were direct analyzer runs, not six end-to-end uploads.
+
+| Control | A1 share (runs 1 / 2 / 3) | Reported certainty | Spread | At the rounded 20% rule |
+|---|---|---|---|---|
+| Official A1 reference (61 frames; Whisper) | 49% / 52% / 62% | 75% / 75% / 75% | 13 percentage points | 3/3 Yes |
+| Sky-confirmed 0% A1 night aerial (14 frames; no audio) | 0% / 0% / 0% | 10% / 0% / 0% | 0 percentage points | 3/3 No |
+
+The decisions did not flip on these two clips. The reference is expected to be predominantly A1, not independently time-labeled; the percentage is not a reliable measurement of camera provenance. No near-threshold clip was tested. Recommendation to Sky: show a visual estimate and ask for human verification before using the A1 row to decide compliance. No scoring/UI changes or deployment made. Per-call usage estimates are saved locally in ignored `data/a1-benchmark-2026-12-10.json`; no media or billing records in Git.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
