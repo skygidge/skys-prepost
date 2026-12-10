@@ -1,30 +1,80 @@
-# AGENTS.md — instructions for Codex (and any coding agent) in this repo
+# Agent entry point — Sky's PrePost
 
-## Today: Mon 2026-12-07, deadline 6:00 PM PST
+Read [PROJECT_INTRO.md](PROJECT_INTRO.md) before working on this project.
+It is the current orientation and separates shipped behavior from pending owner
+requirements. This file applies to Codex and other agents that support AGENTS.md.
+Claude Code also has an entry notice in CLAUDE.md. Agents that do not load either
+convention must be explicitly directed to PROJECT_INTRO.md.
 
-You (**Codex**) are the **builder** for today's release. **Claude Code** is the **reviewer** and runs on the same Mac Studio. You two talk through **`HANDOFF.md`** (section "TODAY"). Sky (the owner) relays "go check" messages between you.
+## Startup checklist
 
-**Read in this order before touching anything:**
-1. `PLAN-2026-12-07.md`: the approved plan (phases P0–P6, exact specs, tests, cut lines). Follow it.
-2. `HANDOFF.md` → "TODAY": the checkpoint protocol, where to write status, and the exact message to give Sky at each checkpoint.
-3. `CLAUDE.md`: project rules (iOS Safari home-screen app is the primary target; ice/HUD design system in `src/index.css`).
-4. `QUESTIONS.md`: open questions for Sky. Append new ones there; don't block on them. Pick the interpretation in the plan and note it.
+1. Confirm the checkout, branch, working-tree status and recent commits. Do not
+   assume production and staging are interchangeable.
+2. Read PROJECT_INTRO.md, then the confirmed-answer sections of QUESTIONS.md,
+   then the newest relevant status/review entries in HANDOFF.md.
+3. Read CLAUDE.md for iOS/WebKit/design rules and the relevant source/tests.
+4. Use a task-specific plan when current. PLAN-2026-12-07.md and the “TODAY”
+   section of HANDOFF.md describe the completed December7 release, not today's
+   task or a recurring deadline. Preserve their evidence; do not replay the release.
+5. State material conflicts or missing authority before changing live behavior.
+   Recording a requirement in documentation does not implement it.
 
-## Checkpoints: you tell Sky when Claude should check
+## Non-negotiable safety and deployment rules
 
-At each checkpoint (CP1–CP5 in the plan's schedule), do these two things:
-1. Add a **Status log** entry in the live `HANDOFF.md` (format is in that file).
-2. Tell Sky, in your chat, exactly:
-   > 🔎 **CHECKPOINT N READY.** Please tell Claude: "Review CPN in HANDOFF.md"
+- Production is ~/skys-prepost on main, port3001, behind skysprepost.app.
+  Do feature work in ~/skys-prepost-staging (currently deep-integration, port3002)
+  or a suitable isolated worktree. Documentation edits do not require a restart.
+- Publishing a push can trigger the live webhook even for a non-main branch.
+  A deploy interrupts scans. Obtain approval, check authenticated active/queued
+  jobs, preserve runtime data, then verify install/build/restart—not just HTTP200.
+  Confirm any current deployment freeze; do not apply December7 clock times daily.
+- Never print, log or commit .env, actual passwords, API/session/webhook secrets,
+  Cloudflare credentials, user media/reports or billing details. Never print
+  .git/config or run git remote -v; the remote URL may contain a token.
+- Preserve data/history.json, data/api-usage.json, data/bugs/, campaigns, models
+  and report media. Back up before any authorized operation that touches them.
+  Archive campaign briefs via the API. No destructive reset/clean or unilateral purge.
+- On this Mac, campaign files are under
+  /Users/insta360macstudio/Desktop/CLAUDE/Work/PrePost/Campaigns.
+  Historical /Users/sky paths belong to another machine.
+- Limit writes to this project/staging and authorized campaign files.
+  System software, Cloudflare settings, other apps' caches and power settings
+  require task-specific authority; a historical allowance is not a standing mandate.
+- Keep the shared full-precision Whisper medium.en model outside Homebrew's
+  versioned directories. Staging shares production's model by symlink.
+- Shared-password protection is intentional. Signed-out APIs returning401 are
+  expected. Public health is /login returning200; use legitimate sign-in for
+  protected checks. Do not disable auth to make tests/health checks pass.
+- Do not substitute a familiar retired model for the checked-out model setting.
+  Verify configuration and current API support before changing model or pricing.
 
-Keep working on the next phase while Claude reviews. Read the **Review log** before starting each new phase and fix any `FIX NEEDED` items first. **CP4 is a hard gate:** do not merge to `main` until the Review log says `CP4: GO`, or Sky explicitly overrides in chat.
+## Review, tests and handoff
 
-## Hard rules
+Before every phase and commit, run the owner's standing review check:
 
-- **Live server.** `~/skys-prepost` on `main` *is* production (https://skysprepost.app). Every push to `main` triggers a webhook that pulls, builds, and restarts the server, killing any check in progress. Do feature work on branch `deep-integration` in the worktree `~/skys-prepost-staging` (served at `https://dev.skysprepost.app`, port 3002). Only P0's hotfix and P6's merge go to `main`.
-- **No pushes to `main` after 5:35 PM** (demo freeze), unless Sky asks.
-- **Secrets:** never print, log, or commit `.env`, the Anthropic key, `DEPLOY_WEBHOOK_SECRET`, or `~/.cloudflared/*`. **Never run `git remote -v` or print `.git/config`.** The prod remote URL has an embedded GitHub token; `git push` works without you seeing it.
-- **Don't destroy user data:** keep `data/history.json` (real saved reports; back it up before any git operation that touches it), `data/api-usage.json`, `data/bugs/`, and the campaigns folder. Archive briefs via `POST /api/campaigns/:id/archive`; never delete them.
-- **Allowed paths today:** `~/skys-prepost/**`, `~/skys-prepost-staging/**`, the campaigns folder `/Users/insta360macstudio/Desktop/CLAUDE/Work/PrePost/Campaigns`, one ingress rule in `~/.cloudflared/config.yml`, `brew upgrade yt-dlp`, `launchctl kickstart` of `com.skysprepost.server` / `com.skysprepost.tunnel`. Nothing else on the system.
-- **Claude model IDs in the plan are real** (Dec 2026), e.g. `claude-opus-5-5`; don't swap in older ones. The old `claude-sonnet-4-20250514` is retired, which is why every analysis has failed since June.
-- **Ops cheat-sheet:** restart the app with `launchctl kickstart -k gui/$(id -u)/com.skysprepost.server`; restart the tunnel with `launchctl kickstart -k gui/$(id -u)/com.skysprepost.tunnel`; logs are in `~/skys-prepost/logs/`. Public health is `/login` →200; APIs intentionally return401 without a site session and200 after login. The webhook now installs with `--include=dev` before building. Keep local auth config in ignored .env; never bypass site protection for health checks.
+```sh
+sed -n '/^### Review log/,$p' ~/skys-prepost-staging/HANDOFF.md | tail -40
+```
+
+Also inspect the bounded Review log section because the first command can show
+legacy documentation at the end of the file instead of the latest actual review.
+Fix new FIX NEEDED items before continuing. A GO applies to its reviewed change,
+not unrelated later edits. Claude's December7 watcher is off; do not invent a
+review or imply that another agent is monitoring. Establish a new checkpoint
+cycle for new implementation. Explicit owner overrides must be recorded.
+
+Run node --test and npm run build for implementation changes; install with
+npm install --include=dev --no-audit --no-fund when building under production mode.
+Check real Safari/iPhone behavior as appropriate and label untested flows honestly.
+Paid golden-video/API tests require the task's scope and authorized credentials.
+
+Record changes and verification in HANDOFF.md, preserving reviewer entries.
+At an agreed checkpoint, use the owner's message:
+“CHECKPOINT N READY. Please tell Claude: Review CPN in HANDOFF.md”.
+Do not re-ask settled questions from QUESTIONS.md.
+
+## Historical instructions
+
+The original dated release instructions are preserved in
+[docs/archive/AGENTS-2026-12-07.md](docs/archive/AGENTS-2026-12-07.md).
+Use them as release history, not new authorization to deploy or alter the system.

@@ -2,6 +2,10 @@
 
 **[skysprepost.app](https://skysprepost.app)**
 
+**LLMs and coding agents: start with [PROJECT_INTRO.md](PROJECT_INTRO.md) and
+[AGENTS.md](AGENTS.md).** They describe the current setup, safe workflow and
+confirmed requirements that are not yet implemented. December7 release notes are historical.
+
 Video review system for checking sponsored content against campaign checklists before publishing. Built for Insta360's LA office.
 
 > **New here? Read [HANDOFF.md](HANDOFF.md) first.** PrePost runs on one always-on computer (the Insta360 LA Mac Studio) that acts as the server. Everyone else just opens [skysprepost.app](https://skysprepost.app). If that computer is off, the app is down.
@@ -26,7 +30,8 @@ Paste a YouTube link (or upload from camera roll), pick a campaign brief, and th
 - Google Drive
 - Dropbox
 - Direct `.mp4` URLs
-- Camera roll upload — **currently limited to files under ~100MB** (Cloudflare Tunnel body cap); use a Drive/Dropbox link for larger files. See `HANDOFF.md`.
+- Camera roll or desktop file upload — sequential8MiB chunks, up to3GiB total.
+- The Upload Video page also accepts an inline YouTube link.
 
 ## Running Locally
 
@@ -37,8 +42,8 @@ brew install yt-dlp ffmpeg
 # Install node dependencies
 npm install
 
-# Create .env with your Anthropic API key
-echo "ANTHROPIC_API_KEY=sk-ant-..." > .env
+# Configure local .env without overwriting existing secrets.
+# Anthropic and site-auth settings are required; see deploy/README.md.
 
 # Symlink campaigns from Obsidian vault
 ln -s /path/to/your/campaigns ./campaigns
@@ -82,7 +87,8 @@ public/           PWA icons and static assets
 
 ## Known Issues & Next Steps
 
-See [HANDOFF.md](HANDOFF.md) for current outstanding work (chunked upload, yt-dlp update, etc).
+See [PROJECT_INTRO.md](PROJECT_INTRO.md) for the implemented/pending distinction,
+[QUESTIONS.md](QUESTIONS.md) for owner decisions, and [HANDOFF.md](HANDOFF.md) for evidence.
 
 ## Credits
 

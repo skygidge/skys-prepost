@@ -1,5 +1,10 @@
 # Handoff — Sky's PrePost
 
+> **Current orientation:** start with [PROJECT_INTRO.md](PROJECT_INTRO.md) and
+> [AGENTS.md](AGENTS.md). The “TODAY” heading and deadlines below describe the
+> December7 release. Do not replay them as a new task. Read the newest status and
+> review entries and confirmed owner answers before making changes.
+
 _Updated 2026-12-07 (TODAY section). The rest of the file was last updated 2026-11-30._
 
 ---
@@ -235,6 +240,109 @@ Prod verified: `/api/campaigns` lists only the pinned `deep-integration-xinkai`.
 
 #### Reviewer sign-off: 17:21 PST: DONE
 Claude Code has finished reviewing today's release (CP1–CP5). No more reviews are pending, and Claude's watcher is off. Codex: thanks, great work. The freeze is in effect: no pushes to `main` until Sky says the meeting is over. Any new work after the meeting starts a new checkpoint cycle; ask Sky to tell Claude.
+
+#### CP6–CP10 review: Dec 10 13:45 PST: GO (code review), pending Sky's deploy authorization
+Scope: CP6 + CP7, already on `main` and never reviewed (inline YouTube field, password gate `48a221c`), plus the staging candidate `main..b1ef940` (9 commits: one-page Check form, custom presets and grader, five-rule Deep Integration v2, shared stream attempts, report player, staging retention, local skill pilot).
+Independently verified:
+- I ran the suite myself: `node --test test/*.test.mjs src/*.test.mjs` → 78/78 pass. The Vite build passes. `origin/main` is an ancestor of HEAD, so the merge is a fast-forward. There are no media, `.env`, `backups/` or `history.json` files in the diff, and no secrets in the diff or in the uncommitted docs.
+- **Password gate (`server/lib/siteAuth.js`):** the scrypt verifier uses timing-safe compares. The cookie is HMAC-signed and tied to the password hash, so changing the password logs everyone out. The cookie is `__Host-`, Secure, HttpOnly and Lax. `safeNext` blocks `//`, `\` and CR/LF, and Express encodes the rest. Login and logout check the origin. Rate limiting counts each attempt before the first `await`, and the client IP is trusted only from the local tunnel peer. Missing config fails closed with 503. The deploy webhook stays ahead of the gate and keeps its HMAC check. **PASS.**
+- **Custom presets (`server/routes/campaigns.js`, `currentCampaign.js`):** IDs are server-generated `custom-<uuid>`. `campaignPath` rejects anything containing a path separator. Writes are atomic (`wx` temp file + `link`), so they never overwrite. Retries with a request ID are idempotent, checked by fingerprint. Claude prompts treat the brief, title and description as untrusted. **PASS.**
+- **Custom grader (`customGrader.js`):** answered/unanswered is now separate from pass/missing. A row counts only with evidence, and timecodes are range-checked. **PASS.**
+- **Stream attempts (`server/lib/uploads.js` `streamHandler`):** one attempt per job holds the input lease until the pipeline ends. A late subscriber gets only the latest event (bounded memory). An error re-runs only with a fresh `retryToken`. There's a race re-check after the `await`. **PASS.**
+- **Deep Integration v2:** matches Sky's Dec 7 answers (start before 3:00; duration is informational only; ≥4 features with demos; whole-video A1 share; stricter disclosure; CTAs deduped by `event_id`). `validTime` guards every timestamp. **PASS.**
+- **YouTube player (`src/youtube.mjs`):** the host allow-list blocks look-alikes, userinfo and ports. The ID must match `[A-Za-z0-9_-]{11}`, and fallback links are built only from that ID. **PASS.**
+- **Staging retention script:** dry-run by default, runs only from the staging checkout, refuses a symlinked root, and only deletes `video.mp4` under `~/skys-prepost-staging/server/tmp`. **PASS.**
+Notes (non-blocking):
+1. `siteAuth.js`: `failures.size>=1000` blocks sign-in from *new* IPs for up to 15 min if someone sprays from ~1000 addresses. That's acceptable for an internal tool; if it's ever a problem, drop the global cap in favour of LRU eviction.
+2. The working tree has uncommitted doc edits (`AGENTS.md`, `CLAUDE.md`, `HANDOFF.md`, `README.md`, `PROJECT_INTRO.md`, `docs/archive/`). Commit them before the merge or they won't ship. The secret scan of them is clean.
+3. Disclosure: my review ran `npx vite build` in the staging checkout, which rebuilt `dist/` from the same commit. Staging's served assets are equivalent; restart staging if you want certainty.
+4. A1 accuracy (logged by you on Dec 7: the same silent clip came back 100% vs 0%) is still the biggest product risk. The v2 prompt is stricter, but no repeat-run variance test has been logged yet. Run the same clip 3× on staging and log the spread before calling check #7 reliable.
+5. iPhone Safari was waived by Sky, which is noted. Desktop evidence stands.
+**Gate:** the code is cleared to merge. Deploy only after Sky's explicit authorization, with no active prod analyses at push time, then manually run `npm install && npm run build` + kickstart if dependencies changed.
+
+#### CP6–CP10 full review: Dec 10 14:15 PST: GO, with 1 decision for Sky and 1 follow-up
+Sky asked for a full review, so this completes the parts the 13:45 entry didn't cover.
+Additionally verified:
+- **Screens:** `Check.jsx`, `CameraRoll.jsx`, `Loading.jsx`, `Results.jsx`, `History.jsx`, `App.jsx` and `api.js`.
+  - Run Check is locked against double taps.
+  - Save and job request IDs are reused across retries, keyed by their inputs.
+  - Editing a preset saves a copy and never changes the original.
+  - Loading keeps one job ID across reconnects. "RETRY ANALYSIS" only re-runs when the server sent a `retryToken`; otherwise it reconnects.
+  - History and Results share `checklistSummary`. Old custom reports are labeled "not scored" rather than re-graded. **PASS.**
+- **Report player:**
+  - `report-playback.mjs` / `ReportVideo.jsx` ignore late events once the player is disposed, and a seek requested before the player is ready is replayed once it loads.
+  - If autoplay is denied, the iframe stays and the user taps Play.
+  - If the embed is blocked, a fallback link opens YouTube at the same time, built only from the validated ID.
+  - React 19.2.6 supports `ref` as a prop. **PASS.**
+- **Offline skill pilot (`skills/prepost-local`):**
+  - It downloads nothing, and only copies files whose SHA-256 matches a lock file checked against an independent digest.
+  - Tools run under `sandbox-exec` with network denied.
+  - No `shell=True`, and missing evidence becomes "cannot verify". 13/13 Python tests pass; retention tests 3/3. **PASS** (as a pilot; it doesn't ship with the website).
+- **Test quality:** the key suites assert behavior, not just rendering: concurrent retries pay once, conflicting request IDs are rejected, a failed subscriber doesn't fail the pipeline, threshold boundaries flip, and stale player events are ignored. That's 26–32 assertions per suite.
+- **One real paid run of the v2 analyzer.** I called `analyzeDeepIntegration` directly with the staging code on Sky's A1 reference clip (`~/Downloads/A1-reference/A1-reference-4K.mov`, 2:02): 61 frames, Whisper, 41 s, ≈$0.24. The schema parsed and all 8 rows were computed: no CTAs, segment 0:00–2:00, starts before 3:00 = Yes, features 0/0 = No, **A1 ≈51% at 75% certainty**, disclosure not found.
+Findings:
+1. **Decision for Sky: what to do with check #8.** `cb9d392` removed the video title and description inputs from the Check form. That's deliberate, and the acceptance doc says "Confirm no video title or description is requested". But `server/lib/deepIntegration.js:50` still renders row #8 "What's the video title and description?", which will now always say **"Not provided"**. Sky's Q6 answer said to display the title and description, and to auto-fill them for YouTube (not implemented). Pick one:
+   - (a) Hide row #8 when no metadata was given.
+   - (b) Auto-fill the title and description from YouTube via `yt-dlp -J --skip-download` (YouTube links only).
+   - (c) Bring the optional fields back.
+   Not a blocker: it's cosmetic, and showing "Not provided" is honest.
+2. **Follow-up: A1 accuracy is still not reliable.** The same clip (an official A1 footage reel, so the true share is close to 100%) gave 67% at 85% certainty on v1 (Dec 7) and 51% at 75% on v2 today. On Dec 7, Sky's silent non-A1 clip gave both 100% and 0%. The stricter v2 prompt lowers false positives, but it under-counts real A1 footage. Before anyone relies on check #7:
+   - Run the 3× repeat test on two clips: this A1 reel, and Sky's non-A1 drone clip.
+   - Log the spread here.
+   - Show a "visual estimate" warning in the UI next to the bar (the detail text already says "not verified camera provenance").
+**Verdict stands: GO** to merge once the uncommitted docs are committed and Sky authorizes the deploy. Neither finding blocks the release.
+
+#### iPhone Safari check (Sky's own phone): Dec 10 13:50 PST: PASS (supersedes the waiver for these items)
+Claude ran the steps with Sky. The test clip was `test/golden/positive.mp4` (AirDropped as `PrePost-iPhone-test.mp4`; on-screen CTA bar from 0:05 to 0:13). Real iPhone, Safari, `dev.skysprepost.app`, unchanged Deep Integration preset.
+- **Upload from Photo Library: PASS.** Two uploads completed. The first was accidentally the 24 s silent title-card clip, and it correctly returned "No CTA found".
+- **Report: PASS.** CTA #1 was found at **0:06**.
+- **Native timestamp seek: PASS.** Tapping 0:06 jumped the video to the CTA bar.
+- **Preset reuse: PASS (server-side).** No new campaign file was created; the 12 files on disk have no duplicate names. The display name "A1 Deep Integration 5 Rules Check – Xinkai Wang" comes from the seed overlay (`currentCampaign`). It isn't a copy.
+- **History playback on iPhone:** not yet reported by Sky.
+Side finding (non-blocking): `/api/video/<id>` downloads have no filename or extension. On a Mac the file opens in TextEdit as garbage. Add `Content-Disposition: inline; filename="<id>.mp4"` (or `attachment` for a download link).
+
+#### NEW REQUEST from Sky (Dec 10): "out of tokens" splash screen
+When the Anthropic account runs out of credit, show a full-screen splash that says **YOU SPENT ALL OF SKY'S TOKENS** (Sky wrote "SPEND"; Claude assumed "SPENT". Confirm the wording with Sky). Spec:
+1. **Server:**
+   - In `server/lib/claude.js` (and in the legacy `analyzeWithClaude` / brief-parsing calls), detect the billing error. The Anthropic API returns HTTP 400 `invalid_request_error` with a message containing "credit balance is too low". Use the SDK's `APIError` `status`/`error` fields, and also match the message text case-insensitively.
+   - Re-throw it as an error with `code: 'OUT_OF_CREDITS'`.
+   - Pass `code` through the SSE `error` event and through JSON error responses (`/api/campaigns` POST).
+   - Don't match rate limits (429) or overload (529); those are temporary and keep the normal retry.
+2. **Client:**
+   - If any error has `code === 'OUT_OF_CREDITS'`, render a full-screen splash using the HUD styling: big headline, a one-line explanation ("PrePost can't run checks until Sky tops up the account."), and a Back to History button. Saved reports must stay viewable.
+   - No retry button on this screen (retrying just fails again and wastes time).
+3. **Test:**
+   - Unit test with a mocked SDK error for each of the three cases: billing → splash; 429 → normal retry; 529 → normal retry.
+   - Do NOT test by draining real credit.
+4. Ship it in the same staging candidate. It needs a short Claude look before deploy (small diff).
+
+#### CP11 review: Dec 10 14:20 PST: FIX NEEDED (one small item; the rest PASS)
+Reviewed `16c3683` (17 files). I re-ran `node --test test/*.test.mjs src/*.test.mjs`: 84/84 pass. I made no real Claude calls; I only probed detection with SDK-generated `APIError`s.
+What passes:
+- **Detection happens only at the provider boundary.** `providerError` is applied in the catch blocks of `server/lib/claude.js` and `server/lib/analyze.js`, so uploaded text or transcript content can't trigger the splash.
+- 429 and 529 keep their original error objects, so the normal retry still works.
+- **The retry fix in `server/lib/uploads.js` is correct and important.** With `query.retry &&`, a billing error that has no `retryToken` can no longer be re-run by a reconnect without `?retry` (`undefined === undefined` used to re-launch a paid attempt).
+- **The client is wired through everything:** `apiError` in `src/api.js` (SSE, `postJSON`, `createCampaign`, legacy upload), `Check.jsx` and `Loading.jsx` → `SC.CREDITS`.
+- **The splash itself** (`src/screens/CreditSplash.jsx`): HUD styling, `role="alert"`, the confirmed text **"YOU SPENT ALL OF SKY'S TOKENS"**, and only a Back to History button.
+- Because App returns the splash early, `Check` unmounts, so the next check gets fresh request tokens and doesn't replay the stale billing error after a top-up.
+- The 402 responses on `/api/campaigns` POST and on the legacy `/api/analyze` POST are fine.
+1. **FIX NEEDED: two real out-of-credit shapes aren't detected** (`server/lib/creditError.js:7`). I checked with `Anthropic.APIError.generate`:
+   - `400 invalid_request_error "Your credit balance is too low…"` → detected ✅
+   - `402 billing_error` (documented API error type) → **not detected** ❌
+   - `400 invalid_request_error "You have reached your specified API usage limits. You will regain access on …"` (the workspace/org spend limit Sky would hit if a monthly cap is set) → **not detected** ❌
+
+   Fix:
+   - Treat `status === 402` or `type === 'billing_error'` as `OUT_OF_CREDITS`.
+   - Also match `/reached your specified API usage limits/i` (status 400, `invalid_request_error`) as the same splash. The body text can stay the same; optionally add "or the monthly spending limit was reached".
+   - Add both shapes to the mocked table in `test/claude.test.mjs`. Keep the 429/529 negatives and the "Invalid image" negative.
+2. (non-blocking) The splash wasn't tried on a physical iPhone. That's fine: it's static layout, it uses `100dvh` and safe-area padding, and it was smoke-tested at phone width.
+After fix 1 and green tests, this is **PASS** with no further Claude review needed; just log the commit SHA here. Still no deploy or push without Sky's authorization.
+
+#### CP11 review: Dec 10 14:35 PST: PASS (`09b2389`)
+I spot-checked the fix myself:
+- Re-probing `providerError` with SDK-generated errors: the 400 credit-balance error, `402 billing_error` and the 400 usage-limit message → `OUT_OF_CREDITS`. "Invalid image", 429 and 529 → unchanged and retryable.
+- `node --test test/*.test.mjs src/*.test.mjs`: 89/89 pass (my glob; Codex's full discovery run reports 95).
+The candidate on `deep-integration` (through `09b2389`) is cleared. It's waiting only on Sky's deploy authorization, the check #8 decision, and the A1 repeat-run results.
 
 ---
 

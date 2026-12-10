@@ -1,14 +1,27 @@
 # Sky's PrePost
 ### `skys-prepost`
 
+## Start here — current project orientation
+
+Before working, read [PROJECT_INTRO.md](PROJECT_INTRO.md), [AGENTS.md](AGENTS.md),
+the confirmed answers in [QUESTIONS.md](QUESTIONS.md), and the latest relevant
+entries in [HANDOFF.md](HANDOFF.md). The introduction separates implemented
+behavior from pending requirements. Dated December7 deadlines and older build
+notes below are historical; they are not a new task or authority to deploy.
+Shared-password protection, chunked uploads and the current network-only service
+worker supersede old statements about no authentication, a100MB cap or offline caching.
+
 ## IMPORTANT: Access Restrictions
 
-Claude Code should ONLY read from and write to these two locations:
+Keep project writes scoped to these locations unless Sky explicitly expands the task:
 
 1. **Project directory:** `~/skys-prepost/` (read + write)
-2. **Obsidian vault (campaigns only):** `/Users/sky/Desktop/CLAUDE/Projects/Work/Campaigns/` (read + write)
+2. **Staging worktree:** `~/skys-prepost-staging/` (read + write)
+3. **Obsidian vault (campaigns only):** `/Users/insta360macstudio/Desktop/CLAUDE/Work/PrePost/Campaigns/` (read + write)
 
-Do NOT access, modify, or create files anywhere else on the system. The Obsidian vault root is at `/Users/sky/Desktop/CLAUDE/` but Claude Code should only touch the `Projects/Work/Campaigns/` subfolder within it.
+Do not modify unrelated apps, caches, system configuration or other vault folders.
+Read environment-owned agent instructions when required; historical permissions
+for a specific release are not blanket authorization for new system changes.
 
 ## Target Platform
 
