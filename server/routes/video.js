@@ -13,6 +13,9 @@ router.get('/:id', async (req, res) => {
   }
   try {
     const fileStat = await stat(filePath)
+    // Never copy arbitrary request text into a response header.
+    const stem = /^[a-zA-Z0-9_-]{1,80}$/.test(req.params.id) ? req.params.id : 'prepost-video'
+    const disposition = `inline; filename="${stem}.mp4"`
     const range = req.headers.range
     if (range) {
       const [startStr, endStr] = range.replace(/bytes=/, '').split('-')
@@ -23,6 +26,7 @@ router.get('/:id', async (req, res) => {
       const end = endStr ? Math.min(parseInt(endStr, 10), fileStat.size - 1) : fileStat.size - 1
       const chunkSize = end - start + 1
       res.writeHead(206, {
+        'Content-Disposition': disposition,
         'Content-Range': `bytes ${start}-${end}/${fileStat.size}`,
         'Accept-Ranges': 'bytes',
         'Content-Length': chunkSize,
@@ -31,6 +35,7 @@ router.get('/:id', async (req, res) => {
       createReadStream(filePath, { start, end }).pipe(res)
     } else {
       res.writeHead(200, {
+        'Content-Disposition': disposition,
         'Content-Length': fileStat.size,
         'Accept-Ranges': 'bytes',
         'Content-Type': 'video/mp4',

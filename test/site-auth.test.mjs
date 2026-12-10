@@ -29,6 +29,17 @@ test('site requires sign-in for pages, admin, history, upload and videos; signed
   const good=await login('local-test-only');assert.equal(good.status,303)
   const cookie=good.headers.get('set-cookie');assert.match(cookie,/HttpOnly/);assert.match(cookie,/Secure/);assert.match(cookie,/SameSite=Lax/)
   const session=cookie.split(';')[0]
+  const mediaDir=join(root,'server','tmp','example')
+  await mkdir(mediaDir,{recursive:true})
+  await writeFile(join(mediaDir,'video.mp4'),Buffer.from([0,1,2,3]))
+  for(const [range,status,bytes] of [[null,200,[0,1,2,3]],['bytes=1-2',206,[1,2]]]){
+    const video=await fetch(b+'/api/video/example',{headers:{Cookie:session,...(range?{Range:range}:{})}})
+    assert.equal(video.status,status)
+    assert.equal(video.headers.get('content-disposition'),'inline; filename="example.mp4"')
+    assert.equal(video.headers.get('content-type'),'video/mp4')
+    if(range)assert.equal(video.headers.get('content-range'),'bytes 1-2/4')
+    assert.deepEqual([...new Uint8Array(await video.arrayBuffer())],bytes)
+  }
   assert.equal((await fetch(b+'/api/history',{headers:{Cookie:session}})).status,200)
   const front=await fetch(b+'/',{headers:{Cookie:session}});assert.equal(await front.text(),'PRIVATE FRONTEND');assert.match(front.headers.get('cache-control'),/no-store/)
   assert.equal((await fetch(b+'/api/history',{headers:{Cookie:session+'tamper'}})).status,401)
