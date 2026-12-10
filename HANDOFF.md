@@ -170,6 +170,8 @@ Template:
 
 - Blocked-embed browser gate: desktop Chromium against the compiled bundle, synthetic saved report and deliberately blocked iframe API. Clicking both fallback links opened their correct destinations at 2s and 12s; Retry made a fresh attempt. No third-party traffic or real user data. Run `node scripts/blocked-embed-smoke.mjs dist` with the same browser settings as the form smoke. This is not an iOS Safari device result.
 
+- **Owner decision, Dec 10 — physical iPhone Safari: SKIPPED / NOT TESTED for this candidate.** Sky waived the remaining device checks; do not wait for or request them. The phone showed “Sign in required” when opening the fixture; this did not verify the upload, preset reuse, native seek, or History playback. Desktop results stand separately. This supersedes the open iPhone gate above, not the outstanding Claude review or production deployment approval.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
