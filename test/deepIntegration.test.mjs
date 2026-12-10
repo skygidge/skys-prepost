@@ -67,7 +67,7 @@ test('new deep report fields carry numeric rulesVersion at envelope level only',
   const {campaignResultFields} = await import('../server/lib/currentCampaign.js')
   const analysis = {summary_feedback:'Example'}, answers = []
   assert.deepEqual(campaignResultFields('deep-integration',{analysis,answers}),{
-    analysis:{summary_feedback:'Example'}, answers:[], kind:'deep-integration', rulesVersion:2,
+    analysis:{summary_feedback:'Example'}, answers:[], kind:'deep-integration', rulesVersion:3,
   })
   assert.deepEqual(campaignResultFields('custom',{analysis}),{analysis,kind:'custom'})
   assert.deepEqual(campaignResultFields(undefined,{analysis}),{analysis})
@@ -78,5 +78,16 @@ test('missing evidence stays missing instead of inventing timestamps', async () 
   const a=mod.computeAnswers({}, {duration:90,framesSent:0,meta:{}})
   assert.equal(a[0].status,'missing')
   assert.equal(a[2].status,'missing')
-  assert.equal(a[6].status,'missing')
+  assert.equal(a[6].status,'manual')
+  assert.doesNotMatch(a[6].answer,/%/)
+})
+
+test('A1 estimates below, at, and above target require human review', async () => {
+  const {computeAnswers}=await import('../server/lib/deepIntegration.js')
+  for(const [numbers,expected] of [[[],0],[[1],20],[[1,2,3,4,5],100]]){
+    const row=computeAnswers({drone:{drone_frame_numbers:numbers,certainty_percent:99}}, {duration:10,framesSent:5})[6]
+    assert.equal(row.status,'manual')
+    assert.match(row.answer,new RegExp('≈'+expected+'%'))
+    assert.doesNotMatch(row.answer,/yes|no\b/i)
+  }
 })

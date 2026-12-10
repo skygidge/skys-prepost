@@ -29,7 +29,7 @@ export default function DeepIntegrationReport({ result, seekTo, parseTC = value 
         <div className="deep-answer-value">{row.answer}</div>
         <div className="res-check-badges">
           <Pill kind={row.status === 'yes' ? 'ok' : row.status === 'no' || row.status === 'missing' ? 'no' : 'ice'}>
-            {yesNo ? row.status.toUpperCase() : '—'}
+            {row.status === 'manual' ? 'Visual estimate — verify manually' : yesNo ? row.status.toUpperCase() : '—'}
           </Pill>
           {(row.timecodes || []).map((value, i) => {
             const seconds = parseTC(value)

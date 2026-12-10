@@ -5,14 +5,16 @@ import { checklistSummary } from '../checklistSummary.mjs'
 
 export function summarizeHistory(result) {
   if (result.kind === 'deep-integration') {
-    if (result.rulesVersion === 2) {
+    if (result.rulesVersion === 2 || result.rulesVersion === 3) {
+      const manualA1=result.rulesVersion===3
       const rows=new Map((result.answers || []).map(a=>[a.n,a]))
       const checks=[
         [1,2].every(n=>rows.get(n)?.status==='info' && rows.get(n)?.timecodes?.length),
-        ...[5,6,7].map(n=>rows.get(n)?.status==='yes'),
+        ...(manualA1?[5,6]:[5,6,7]).map(n=>rows.get(n)?.status==='yes'),
         result.analysis?.sponsorship_disclosure?.found===true,
       ]
       const passed=checks.filter(Boolean).length, issues=checks.length-passed
+      if(manualA1) return {score:Math.round(100*passed/checks.length),issues,label:`${passed}/${checks.length} AUTO PASSED · A1 MANUAL REVIEW`}
       return {score:Math.round(100*passed/checks.length),issues,label:issues?issues+' NEED ATTENTION':'NO FLAGGED ISSUES'}
     }
     const verdicts = (result.answers || []).filter(a => ['yes', 'no', 'missing'].includes(a.status))

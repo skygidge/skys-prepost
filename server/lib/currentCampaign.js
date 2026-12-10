@@ -13,7 +13,7 @@ export async function currentCampaign(stored) {
 
 // Used when building a new report, never when reading saved history.
 export function campaignResultFields(kind, {analysis, answers}) {
-  if (kind === 'deep-integration') return {kind, rulesVersion:2, analysis, answers}
+  if (kind === 'deep-integration') return {kind, rulesVersion:3, analysis, answers}
   if (kind === 'custom') return {kind, analysis}
   return {analysis}
 }

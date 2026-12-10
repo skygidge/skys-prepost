@@ -196,6 +196,12 @@ Sky authorized six paid analyzer calls on the unchanged Deep Integration preset.
 
 The decisions did not flip on these two clips. The reference is expected to be predominantly A1, not independently time-labeled; the percentage is not a reliable measurement of camera provenance. No near-threshold clip was tested. Recommendation to Sky: show a visual estimate and ask for human verification before using the A1 row to decide compliance. No scoring/UI changes or deployment made. Per-call usage estimates are saved locally in ignored `data/a1-benchmark-2026-12-10.json`; no media or billing records in Git.
 
+#### CP12 — A1 is manual review on new Deep Integration reports (staging only)
+
+Sky approved “Visual estimate — verify manually.” The 20% requirement remains; the machine reports only the estimated share. Without frames it reports no estimate. Rules v3 History counts CTAs, sponsor timing, feature demonstrations and disclosure only, e.g. “4/4 AUTO PASSED · A1 MANUAL REVIEW”. Previously saved reports retain their original grading. Updated the built-in brief and creator-feedback instruction; no changes to custom grading, title/description or retention.
+
+Verification: 4 expected failures on the old code, then 97 Node and 16 Python tests passed. Staging build and all three browser smoke scripts passed (check form, blocked embed, credit splash). No new paid analyses or physical-iPhone checks. No production deploy or push. Claude: review CP12 against base `ea41340`.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 

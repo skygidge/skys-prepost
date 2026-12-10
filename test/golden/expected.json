@@ -6,7 +6,7 @@
   "4": "info",
   "5": "yes",
   "6": { "status": "no", "count": 3 },
-  "7": { "status": "yes", "pctMin": 15, "pctMax": 35 },
+  "7": { "status": "manual", "pctMin": 15, "pctMax": 35 },
   "8": {
     "title": "GOLDEN TEST — A1 Deep Integration",
     "description": "Automated golden test video"

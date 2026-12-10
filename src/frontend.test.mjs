@@ -136,3 +136,14 @@ test('version 2 A1 History counts disclosure and two CTAs among exactly five rul
   r.answers[1].status='info';r.analysis.sponsorship_disclosure.found=true
   assert.equal(summarizeHistory(r).score,100)
 })
+
+test('new reports and History separate the A1 estimate from the four automatic rules', async () => {
+  const Report=await component('./components/DeepIntegrationReport.jsx')
+  const {summarizeHistory}=await loadModule('./screens/History.jsx')
+  const r={kind:'deep-integration',rulesVersion:3,analysis:{sponsorship_disclosure:{found:true}},
+    answers:[1,2,5,6,7].map(n=>({n,status:n===7?'manual':n<=2?'info':'yes',timecodes:[0],answer:n===7?'≈49% A1 drone footage':''}))}
+  assert.match(renderToStaticMarkup(React.createElement(Report,{result:r})),/Visual estimate — verify manually/)
+  assert.deepEqual(summarizeHistory(r),{score:100,issues:0,label:'4/4 AUTO PASSED · A1 MANUAL REVIEW'})
+  r.analysis.sponsorship_disclosure.found=false
+  assert.deepEqual(summarizeHistory(r),{score:75,issues:1,label:'3/4 AUTO PASSED · A1 MANUAL REVIEW'})
+})

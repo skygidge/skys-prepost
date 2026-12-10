@@ -46,7 +46,8 @@ export function computeAnswers(data, { duration, framesSent, meta = {} }) {
     detail:discussed.map(s=>s.feature+': '+(validTime(s.showcase_seconds,duration)?fmt(s.showcase_seconds):'no demonstration found')).join('\n')})
   const drone=data.drone||{}, numbers=new Set((drone.drone_frame_numbers||[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=framesSent))
   const pct=framesSent?Math.round(numbers.size/framesSent*100):0
-  if(framesSent)Object.assign(answers[6],{answer:`${pct>=20?'Yes':'No'} — ≈${pct}% A1 drone footage`,status:pct>=20?'yes':'no',certainty:clamp(drone.certainty_percent),detail:`Visual estimate, not verified camera provenance. ${drone.evidence||''}`})
+  Object.assign(answers[6],{status:'manual',answer:'No visual estimate available'})
+  if(framesSent)Object.assign(answers[6],{answer:`≈${pct}% A1 drone footage`,certainty:clamp(drone.certainty_percent),detail:`Not verified camera provenance. ${drone.evidence||''}`})
   Object.assign(answers[7],{answer:meta.title||'Not provided',detail:meta.description||'Not provided',status:'info'})
   return answers
 }
@@ -73,7 +74,7 @@ Dedicated segment: continuous promotion or discussion of Antigravity/A1, not inc
 Features: list every distinct A1 feature discussed, including ones without a matching demonstration. Use one consistent feature name. showcase_seconds is the time of corresponding demonstration footage or null. The same footage may also be BTS; no separate BTS clip is required.
 A1 footage: report frame numbers with positive visual evidence of A1 capture (e.g. distinctive processed-360 reframing supported by surrounding motion or explicit capture context). Generic aerial views, smooth flight or a skyline alone do not establish A1 capture. Exclude ambiguous frames and explain uncertainty. Estimate the share over the whole video, not just the sponsor segment.
 Disclosure: found only if spoken or clear on-screen words explicitly identify Antigravity as sponsor (or equivalent paid relationship). A generic ad label, Insta360 alone, or merely mentioning A1 is insufficient. Cite the words and timestamp. This is separate from the segment-start check.
-summary_feedback: friendly, concise creator feedback about the five requirements only. No tone, product inventory, metadata assessment or minimum duration.`
+summary_feedback: friendly, concise creator feedback about the requirements only. The A1 footage share needs human verification: never state or imply it passed or failed, or that the five requirements are all met. No tone, product inventory, metadata assessment or minimum duration.`
 
 export async function analyzeDeepIntegration({ frames, transcript, duration, meta, campaign }) {
   const content=[{type:'text',text:`${definitions}\nRequirements for feedback: ${JSON.stringify(campaign?.brief || '')}\nDuration: ${duration}s\nTimestamped transcript:\n${timestampTranscript(transcript.segments)}`}]

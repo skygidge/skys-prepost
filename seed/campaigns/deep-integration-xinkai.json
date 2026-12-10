@@ -28,8 +28,8 @@
     },
     {
       "id": 4,
-      "point": "At least 20% of the whole video should be A1 footage (round the estimated percentage before comparing). An aerial viewpoint alone is not evidence of A1 capture.",
-      "item": "At least 20% of the whole video should be A1 footage (round the estimated percentage before comparing). An aerial viewpoint alone is not evidence of A1 capture.",
+      "point": "At least 20% of the whole video should be A1 footage. The percentage is a visual estimate for manual verification, not an automatic pass or fail. An aerial viewpoint alone is not evidence of A1 capture.",
+      "item": "At least 20% of the whole video should be A1 footage. The percentage is a visual estimate for manual verification, not an automatic pass or fail. An aerial viewpoint alone is not evidence of A1 capture.",
       "required": true,
       "suggested_placement": ""
     },
@@ -41,5 +41,5 @@
       "suggested_placement": ""
     }
   ],
-  "brief": "1. Include two distinct CTAs in the video, spoken or on-screen. Spoken and on-screen versions of the same event count once; a later separate reminder can repeat the wording.\n2. Start the dedicated sponsor segment before 3:00, regardless of video length. There is no minimum segment duration.\n3. Discuss at least four distinct A1 features and show matching demonstration footage for every feature discussed. The demonstration can also serve as BTS.\n4. At least 20% of the whole video should be A1 footage (round the estimated percentage before comparing). An aerial viewpoint alone is not evidence of A1 capture.\n5. Explicitly identify Antigravity as sponsor, spoken or in clear on-screen text. Check disclosure separately from segment timing."
+  "brief": "1. Include two distinct CTAs in the video, spoken or on-screen. Spoken and on-screen versions of the same event count once; a later separate reminder can repeat the wording.\n2. Start the dedicated sponsor segment before 3:00, regardless of video length. There is no minimum segment duration.\n3. Discuss at least four distinct A1 features and show matching demonstration footage for every feature discussed. The demonstration can also serve as BTS.\n4. At least 20% of the whole video should be A1 footage. The percentage is a visual estimate for manual verification, not an automatic pass or fail. An aerial viewpoint alone is not evidence of A1 capture.\n5. Explicitly identify Antigravity as sponsor, spoken or in clear on-screen text. Check disclosure separately from segment timing."
 }
