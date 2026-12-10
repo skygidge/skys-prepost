@@ -165,6 +165,9 @@ Template:
 - Previously a supported “No” could display PASS and ALL CLEAR. Custom reports now persist answered/unanswered separately from pass/missing. Only requirements contribute to the percentage. Results, History and sharing use the same summary. Older custom reports retain their evidence and timecodes and are labeled not scored; no data migration.
 - Reproduced two failing automated regressions first. On staging: 84/84 Node, 3/3 retention, 13/13 offline runner tests, build and Chromium form smoke passed. Public staging: uploaded the same synthetic clip three times (first card at 00:10). Before 00:05 question: No, Answered; before 00:15 question: Yes, Answered; mandatory before 00:05: 0/1. Verified History and 00:10 native player seek. No new physical iPhone test, production restart or GitHub push. Claude review pending.
 
+- CP10 follow-up on ee21c5e: public YouTube URL → real download and two timestamped evidence rows → reopen from History → embedded player's own clock showed 2s and 12s at the respective taps on desktop. Fallback links updated to both times. All nine report-player regressions passed, including blocked embed/retry and manual playback after autoplay denial (controlled tests, not a physical phone). Updated the acceptance checklist to distinguish Answered from compliance scores.
+- Release gates still open: current-candidate physical iPhone Safari upload/reuse/native seek and History playback, and independent Claude review. No USB iPhone detected. Read-only Claude Code review attempt returned 401 invalid OAuth; no reviewer verdict, push or production release.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 

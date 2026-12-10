@@ -29,11 +29,14 @@ configured AI service and incur usage. The offline skill is a separate product.
 3. Prepare an embeddable unlisted clip with a title card first visible around
    0:10. Choose Add / Custom, title it **Title Card Check**, and enter
    “Does the title card appear before 0:15? Give the evidence and timestamp.”
-   Paste the link and run. Expect the typed title, a pass, and a timestamp that
+   Paste the link and run. Expect the typed title, an **Answered** result with
+   evidence supporting **Yes** (not a compliance percentage), and a timestamp that
    brings the embedded video to the card. Listen/watch; don't just inspect the URL.
 4. Select the saved check, change 0:15 to 0:05, leave the copy title blank and
-   rerun the same clip. Expect an AI-titled copy, non-pass and evidence. Confirm
-   the original is still selectable and its original report still says pass.
+   rerun the same clip. Expect an AI-titled copy, **Answered** with evidence
+   supporting **No**, and no compliance percentage. Confirm the original is
+   unchanged. For a negative compliance control, explicitly require that the
+   card **must** appear before 0:05: expect a missing requirement and 0/1 passed.
 5. On a real iPhone in Safari, use an unchanged preset and upload the local
    clip. Confirm no video title or description is requested, the upload finishes, the
    report uses the native player, and tapping the timestamp seeks to the card.
