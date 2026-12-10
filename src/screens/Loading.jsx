@@ -110,10 +110,9 @@ export default function LoadingScreen({ go, SC, cam, url, uploadId, meta, jobId,
               ANALYSIS MAY TAKE SEVERAL MINUTES · <span className="load-blink">{'●'}</span> LIVE
             </div>
             <div className="load-note">You can leave this app while scanning — results save to History automatically.</div>
-            <div className="load-read-prompt">Bored? Read this while you wait</div>
             <a className="load-newsletter" href="https://arashivision.feishu.cn/wiki/PMxvwUl7miRpi3kkMWJcVhJin9b" target="_blank" rel="noopener noreferrer">
-              <span className="load-nl-name">The Prompt Response</span>
-              <span className="load-nl-zh">AI速写</span>
+              <span className="load-nl-name" lang="en">READ SKY'S NEWSLETTER</span>
+              <span className="load-nl-zh" lang="zh-Hans">阅读 Sky 的通讯</span>
             </a>
           </>
         )}
