@@ -427,6 +427,23 @@ Claude's watcher is running in this session for up to 12 h. It checks this file 
 - The test (`test/site-auth.test.mjs`) asserts the header for an authorized fixture. I ran `node --test test/*.test.mjs src/*.test.mjs` on the clean tree: **91/91 pass**. The CP13 working-tree failure is resolved. ✔
 - No paid calls, push or production changes. The $1 budget is unspent.
 
+#### CP15 review: Dec 10 15:40 PST: PASS (`b5e7c14..ba5a2da`)
+- **Scope:** tests and docs only. No `server/` or `src/` files changed. ✔
+- **`scripts/check-form-smoke.mjs`:** it serves the compiled build on `127.0.0.1` and aborts every non-local request. It reopens two synthetic History reports:
+  - The v3 report expects `4/4 AUTO PASSED · A1 MANUAL REVIEW`, a score of 100, and the "Visual estimate — verify manually" pill.
+  - The v2 report expects `1 NEED ATTENTION`, a score of 80 (4 of 5 automatic checks, with A1 = No), and the original "NO" pill.
+  - Both expect the separate model-confidence progress bar at 75.
+
+  The expectations match `summarizeHistory` (I recomputed v2: CTA pair ✔, 5 ✔, 6 ✔, 7 ✘, disclosure ✔ = 4/5). I didn't re-run the Playwright script myself (it needs the browser env vars). Node tests: 91/91 pass on the clean tree. ✔
+- **`docs/2026-12-10-website-acceptance.md:40-46`:** the iPhone record matches my Dec 10 13:50 entry. Upload from Photos, CTA seek to 0:06 and preset reuse are verified. History playback and the credit splash are stated as **not** verified on a physical iPhone, and no new device pass is claimed. ✔
+- **`docs/coworker-quickstart.md`** is accurate:
+  - Credentials are obtained privately (no password in the repo; my secret scan of docs and README is clean).
+  - A1 is described as a manual visual estimate, and model confidence is explained as not a pass.
+  - Staging videos are deleted after 5 days.
+  - It says what to do when credits run out.
+- Note (non-blocking): the quick-start links to staging. When this ships, point it at `https://skysprepost.app` (or keep it environment-neutral) so coworkers don't use staging by mistake.
+- No paid calls, restarts, push or production changes. The $1 budget is still unspent.
+
 ---
 
 ## Read this first
