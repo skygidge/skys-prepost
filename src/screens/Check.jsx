@@ -4,7 +4,7 @@ import { presetText, resolvePreset } from '../checkDraft.mjs'
 import CameraRoll from './CameraRoll.jsx'
 
 const CUSTOM = '__custom__'
-export default function Check({ onStart, openHistory, startCustom, ...source }) {
+export default function Check({ onStart, openHistory, outOfCredits, startCustom, ...source }) {
   const [presets,setPresets]=useState([])
   const [selected,setSelected]=useState('')
   const [brief,setBrief]=useState('')
@@ -52,7 +52,11 @@ export default function Check({ onStart, openHistory, startCustom, ...source }) 
       const input={campaignId:resolved.id,...(source.uploadId?{uploadId:source.uploadId}:{url:source.url.trim()})}
       const id=await createJob({...input,requestId:token(jobToken,JSON.stringify(input))})
       if(live.current) onStart(resolved,id)
-    } catch(e) {if(live.current) setError(e.message || 'Could not start the check. Please retry.')}
+    } catch(e) {
+      if (!live.current) return
+      if (e.code==='OUT_OF_CREDITS') outOfCredits()
+      else setError(e.message || 'Could not start the check. Please retry.')
+    }
     finally {lock.current=false;if(live.current) setBusy(false)}
   }
   return <div className="screen check-screen">

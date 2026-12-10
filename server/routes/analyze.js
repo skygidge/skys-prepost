@@ -11,6 +11,7 @@ import { logApiUsage } from '../lib/usage.js'
 import { analyzeDeepIntegration } from '../lib/deepIntegration.js'
 import { analyzeCustom } from '../lib/customGrader.js'
 import { currentCampaign, campaignPath, campaignResultFields } from '../lib/currentCampaign.js'
+import { creditPayload } from '../lib/creditError.js'
 import { createUploadService } from '../lib/uploads.js'
 
 const router = Router()
@@ -198,6 +199,8 @@ router.post('/', async (req, res) => {
     }))
     res.json(result)
   } catch (err) {
+    const billing = creditPayload(err)
+    if (billing) return res.status(402).json(billing)
     console.error('Pipeline failed:', err)
     res.status(500).json({ error: `Pipeline failed: ${err.message}` })
   }

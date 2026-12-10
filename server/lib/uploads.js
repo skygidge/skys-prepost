@@ -5,6 +5,7 @@ import { mkdir, rename, rm, lstat, readdir, copyFile } from 'node:fs/promises'
 import { join, resolve, basename } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import { creditPayload } from './creditError.js'
 
 export const MAX_UPLOAD_BYTES = 3 * 1024 ** 3
 export const MAX_CHUNK_BYTES = 50 * 1024 ** 2
@@ -229,7 +230,7 @@ export function createUploadService({ tmpDir, detectSource, validateCampaign, pe
     }
     Promise.resolve().then(() => run({ ...input, onProgress: data => emit('progress', data) }))
       .then(result => finish('result', result),
-        err => finish('error', { error: err.message, retryToken: randomUUID() }))
+        err => finish('error', creditPayload(err) ?? { error: err.message, retryToken: randomUUID() }))
     return attempt
   }
   function streamHandler(run, sendSSE) {
@@ -237,7 +238,7 @@ export function createUploadService({ tmpDir, detectSource, validateCampaign, pe
       const query = req.query
       const owner = jobs.get(query.jobId) || pendingUploads.get(query.jobId) || {}
       const reusable = () => live(owner) && owner.attempt &&
-        !(owner.attempt.last?.event === 'error' && owner.attempt.last.data.retryToken === query.retry)
+        !(query.retry && owner.attempt.last?.event === 'error' && owner.attempt.last.data.retryToken === query.retry)
       let attempt
       try {
         if (!reusable()) {

@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { providerError } from './creditError.js'
 import { readFile } from 'fs/promises'
 import { ANTHROPIC_API_KEY, CLAUDE_MODEL } from '../config.js'
 
@@ -159,6 +160,8 @@ export async function analyzeWithClaude({ frames, transcript, campaign }) {
         },
       ],
     }, { signal: controller.signal })
+  } catch (err) {
+    throw providerError(err)
   } finally {
     clearTimeout(timeout)
   }

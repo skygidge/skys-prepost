@@ -5,6 +5,7 @@ import { randomUUID, createHash } from 'node:crypto'
 import multer from 'multer'
 import { PATHS } from '../config.js'
 import { structuredClaude } from '../lib/claude.js'
+import { creditPayload } from '../lib/creditError.js'
 import { currentCampaign, campaignPath } from '../lib/currentCampaign.js'
 
 const upload = multer({ limits: { fileSize: 500 * 1024 * 1024 } })
@@ -99,7 +100,10 @@ export function createCampaignRouter({dir = PATHS.campaigns, parse = args => str
         pending.set(id,job)
       }
       res.json(await job.promise)
-    } catch (err) { res.status(err.status === 409 || err.status === 502 ? err.status : 500).json({error:
+    } catch (err) {
+      const billing=creditPayload(err)
+      if (billing) return res.status(402).json(billing)
+      res.status(err.status === 409 || err.status === 502 ? err.status : 500).json({error:
       err.status === 409 ? 'Request ID already used' : 'Failed to create campaign'}) }
   })
   router.post('/:id/archive', async (req,res) => {

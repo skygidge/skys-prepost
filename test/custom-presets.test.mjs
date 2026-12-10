@@ -37,6 +37,13 @@ test('same request across concurrent retries and a fresh router saves one exact 
   assert.equal((await f.post({...body,name:'different'})).code,409)
   assert.equal(f.calls(),1); assert.deepEqual(await readdir(f.dir),[a.data.id + '.json'])
 })
+test('campaign creation preserves the public billing code and writes no preset',async t=>{
+  const f=await fixture(t)
+  const app=campaigns.createCampaignRouter({dir:f.dir,parse:async()=>{throw Object.assign(new Error('billing'),{code:'OUT_OF_CREDITS'})}})
+  const res=await invoke(app,'post','/',{body:{brief:'Describe this clip'}})
+  assert.equal(res.code,402);assert.equal(res.data.code,'OUT_OF_CREDITS')
+  assert.deepEqual(await readdir(f.dir),[])
+})
 test('old named/file clients make unique custom copies, without inheriting built-in behavior', async t => {
   const f = await fixture(t), file = {originalname:'brief.md', buffer:Buffer.from('  Only this rule\r\n')}
   const body = {name:'deep-integration-xinkai',kind:'deep-integration',pinned:true}

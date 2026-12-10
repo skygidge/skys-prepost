@@ -172,6 +172,12 @@ Template:
 
 - **Owner decision, Dec 10 — physical iPhone Safari: SKIPPED / NOT TESTED for this candidate.** Sky waived the remaining device checks; do not wait for or request them. The phone showed “Sign in required” when opening the fixture; this did not verify the upload, preset reuse, native seek, or History playback. Desktop results stand separately. This supersedes the open iPhone gate above, not the outstanding Claude review or production deployment approval.
 
+#### CP11 — December 10: out-of-credit splash (staging only; ready for Claude)
+- Sky confirmed **SPENT**: “YOU SPENT ALL OF SKY'S TOKENS”. Full-screen HUD explains the top-up and offers only Back to History. Saved reports remain accessible. A temporary 429 or 529 still uses ordinary retry, never the splash.
+- Structured/brief and legacy SDK boundaries classify the low-balance message; campaign JSON and scan SSE surface only the public billing error. Billing failures replay with no retry token; a reconnect cannot start a second paid attempt.
+- Verification: 90/90 Node, 3/3 retention and 13/13 offline runner tests; Vite build, form smoke and blocked-embed smoke passed. Six browser scenarios passed using mocked SDK errors through real campaign/scan routes and the compiled UI: scan and brief × low balance/429/529. Verified opening a saved report from both splashes and actual retry on both temporary errors. No real Claude calls or credit depletion. For review: run `node scripts/credit-splash-smoke.mjs dist` with the existing PLAYWRIGHT_MODULE and CHROME_BIN settings.
+- Restarted only idle staging (0 active, 0 queued). Verified public staging loads bundle index-CfZmyuv7.js. Earlier physical-iPhone results are in Claude’s Review log; this new splash was exercised in a phone-sized Chromium browser, not on a physical iPhone. No production deploy or push. CP11 verdict pending.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 

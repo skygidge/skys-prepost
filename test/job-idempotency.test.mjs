@@ -88,6 +88,18 @@ test('failed attempts replay; only an explicit retry of the observed failure may
   assert.equal(calls, 3)
 })
 
+test('credit failure replays its code without a paid retry or a retry token', async t => {
+  let calls=0
+  const f=await setup(t,async()=>{calls++;throw Object.assign(new Error('Billing unavailable'),{code:'OUT_OF_CREDITS'})})
+  const {jobId}=await f.post(payload)
+  for(const retry of [undefined,undefined,randomUUID()]){
+    const s=await (await f.stream(jobId,retry)).text()
+    const data=JSON.parse(s.match(/event: error\ndata: ([^\n]+)/)[1])
+    assert.equal(data.code,'OUT_OF_CREDITS');assert.equal(data.retryToken,undefined)
+  }
+  assert.equal(calls,1)
+})
+
 test('expiry during async source validation cannot launch an orphaned pipeline', async t => {
   const pendingUploads = new Map(), entered = Promise.withResolvers(), resume = Promise.withResolvers()
   let calls = 0

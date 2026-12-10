@@ -78,7 +78,8 @@ export default function LoadingScreen({ go, SC, cam, url, uploadId, meta, jobId,
       timerRef.current = setTimeout(() => go(SC.RES), 400)
     } catch (err) {
       if (controller.signal.aborted || runRef.current !== run || err.message === 'Cancelled') return
-      setError(err)
+      if (err.code==='OUT_OF_CREDITS') go(SC.CREDITS)
+      else setError(err)
     }
   }
 

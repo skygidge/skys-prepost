@@ -9,9 +9,10 @@ import LoadingScreen from './screens/Loading.jsx'
 import HistoryScreen from './screens/History.jsx'
 import AdminScreen from './screens/Admin.jsx'
 import ResultsScreen from './screens/Results.jsx'
+import CreditSplash from './screens/CreditSplash.jsx'
 import { isUploadEntry } from './routing.mjs'
 
-const SC = { HOME: 0, CAMP: 1, NEW: 2, SRC: 3, LINK: 4, ROLL: 5, LOAD: 6, RES: 7, HIST: 8, ADMIN: 9 }
+const SC = { HOME: 0, CAMP: 1, NEW: 2, SRC: 3, LINK: 4, ROLL: 5, LOAD: 6, RES: 7, HIST: 8, ADMIN: 9, CREDITS: 10 }
 
 const PAGE_LABELS = {
   [SC.HOME]: 'CHECK', [SC.CAMP]: 'REQUIREMENTS', [SC.NEW]: 'NEW',
@@ -135,8 +136,11 @@ export default function App() {
     { id: SC.HIST, l: 'HISTORY' },
   ]
 
+  if (scr===SC.CREDITS) return <CreditSplash openHistory={()=>go(SC.HIST)} />
+
   const screens = {
     [SC.HOME]: <CheckScreen startCustom={window.location.hash==='#new'} openHistory={()=>go(SC.HIST)}
+      outOfCredits={()=>go(SC.CREDITS)}
       onStart={(preset,id)=>{setCam(preset);setJobId(id);go(SC.LOAD)}}
       picked={picked} setPicked={setPicked} uploadId={uploadId} setUploadId={setUploadId}
       uploadState={uploadState} setUploadState={setUploadState} meta={meta} setMeta={setMeta} url={url} setUrl={setUrl} />,

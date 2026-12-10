@@ -1,5 +1,11 @@
 const BASE = '/api'
 
+function apiError(data, fallback) {
+  const err = new Error(data?.error || fallback)
+  if (data?.code === 'OUT_OF_CREDITS') err.code = data.code
+  return err
+}
+
 export async function getCampaigns() {
   const res = await fetch(`${BASE}/campaigns`)
   if (!res.ok) throw new Error('Failed to fetch campaigns')
@@ -27,7 +33,7 @@ export async function createCampaign({ name = '', brief, file, requestId }) {
   const res = await fetch(`${BASE}/campaigns`, {method:'POST', ...body})
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
-    throw new Error(data.error || 'Failed to create campaign')
+    throw apiError(data, 'Failed to create campaign')
   }
   return res.json()
 }
@@ -93,7 +99,7 @@ export function analyzeSSE(payload, onProgress) {
       if (e.data) {
         try {
           const data = JSON.parse(e.data)
-          reject(new Error(data.error || 'Analysis failed'))
+          reject(apiError(data, 'Analysis failed'))
         } catch {
           reject(new Error('Analysis failed'))
         }
@@ -143,7 +149,7 @@ export function streamJob(jobId, onProgress, { retryToken } = {}) {
     source.addEventListener('error', e => {
       let data
       try { data = JSON.parse(e.data) } catch {}
-      const error = new Error(data?.error || 'Connection to analysis lost')
+      const error = apiError(data, 'Connection to analysis lost')
       if (data?.retryToken) error.retryToken = data.retryToken
       finish(reject, error)
     })
@@ -158,7 +164,7 @@ async function postJSON(path, payload, signal) {
     body: JSON.stringify(payload), signal,
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`)
+  if (!res.ok) throw apiError(data, `Request failed (${res.status})`)
   return data
 }
 
@@ -262,7 +268,7 @@ export function analyzeUpload(file, campaignId, onProgress) {
         settled = true
         es.close()
         if (e.data) {
-          try { reject(new Error(JSON.parse(e.data).error || 'Analysis failed')) }
+          try { reject(apiError(JSON.parse(e.data), 'Analysis failed')) }
           catch { reject(new Error('Analysis failed')) }
         } else {
           reject(new Error('Connection lost'))
