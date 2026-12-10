@@ -141,17 +141,18 @@ export async function main() {
 async function selfTest() {
   assert.equal(CHUNK_BYTES, 8 * 1024 * 1024, 'tunnel-safe 8 MiB chunks')
   assert.equal(Math.ceil(416000000 / CHUNK_BYTES), 50)
-  const e = { '1': { t: 200, tol: 12 }, '6': { status: 'no', count: 3 }, '7': { status: 'yes', pctMin: 15, pctMax: 35 }, '8': { title: 'Title', description: 'Description' } }
+  const e = { '1': { t: 200, tol: 12 }, '6': { status: 'no', count: 3 }, '7': { status: 'manual', pctMin: 15, pctMax: 35 }, '8': { title: 'Title', description: 'Description' } }
   const result = { meta: { title: 'Title', description: 'Description' }, answers: [
     { n: 1, timecodes: [212] }, { n: 6, status: 'no', answer: 'No, only 3× key-feature showcases and corresponding BTS' },
-    { n: 7, status: 'yes', answer: 'Yes — ≈25% A1 drone footage' }, { n: 8, answer: 'Title', detail: 'Description' },
+    { n: 7, status: 'manual', answer: '≈25% A1 drone footage' }, { n: 8, answer: 'Title', detail: 'Description' },
   ] }
   assert.equal(score(result, e).every(r => r.pass), true)
+  assert.equal(score({answers:[{n:7,status:'yes',answer:'≈25% A1 drone footage'}]},e).find(r=>r.check==='7').pass,false)
   result.answers[0].timecodes = [213]
   assert.equal(score(result, e)[0].pass, false)
   result.answers[1].answer = 'No, only 2× key-feature showcases and corresponding BTS'
   assert.equal(score(result, e)[1].pass, false)
-  result.answers[2].answer = 'Yes — ≈40% A1 drone footage'
+  result.answers[2].answer = '≈40% A1 drone footage'
   assert.equal(score(result, e)[2].pass, false)
   result.answers[3].detail = 'wrong'
   assert.equal(score(result, e)[3].pass, false)

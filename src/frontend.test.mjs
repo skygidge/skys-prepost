@@ -45,7 +45,8 @@ test('Deep Integration renders eight answers, CTA quote, zero-second chips and c
   assert.match(html, /Click the link/)
   assert.match(html, /0:00/)
   assert.match(html, /3:20/)
-  assert.match(html, /80% CERTAIN/)
+  assert.match(html, /MODEL CONFIDENCE 80%/)
+  assert.match(html, /aria-label="Model confidence in A1 visual estimate"/)
   assert.match(html, /Creator feedback/)
 })
 

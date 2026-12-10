@@ -40,8 +40,8 @@ export default function DeepIntegrationReport({ result, seekTo, parseTC = value 
         {row.n === 8 && <div className="deep-meta-label">DESCRIPTION</div>}
         {row.detail && <div className="deep-detail">{row.detail}</div>}
         {row.n === 7 && row.certainty != null && <div className="deep-certainty">
-          <div className="deep-certainty-label">{certainty}% CERTAIN</div>
-          <div className="upload-track" role="progressbar" aria-label="A1 drone footage certainty"
+          <div className="deep-certainty-label">MODEL CONFIDENCE {certainty}%</div>
+          <div className="upload-track" role="progressbar" aria-label="Model confidence in A1 visual estimate"
             aria-valuemin={0} aria-valuemax={100} aria-valuenow={certainty}>
             <div style={{ width: `${certainty}%` }} />
           </div>
