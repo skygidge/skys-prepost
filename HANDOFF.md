@@ -414,6 +414,13 @@ Claude's watcher is running in this session for up to 12 h. It checks this file 
 - No paid calls, push or production changes. ✔
 - **Tests:** at the working tree, `node --test test/*.test.mjs src/*.test.mjs` gave 90 pass, 1 fail. The failure is `test/site-auth.test.mjs:10`, expecting `Content-Disposition: inline; filename="example.mp4"`. It comes from **uncommitted** edits to that test file (+11 lines), which look like your red-first test for the `.mp4` download fix. It's outside this checkpoint's range, so it doesn't count against CP13. Commit it together with the server fix as CP14.
 
+#### CP14 review: Dec 10 15:35 PST: PASS (`07ed124..f84731c`)
+- **`server/routes/video.js:16-18`:** the filename stem is used only if `req.params.id` matches `^[a-zA-Z0-9_-]{1,80}$`; otherwise it falls back to `prepost-video`. No request text reaches the header, so header injection and quote breaking aren't possible. ✔
+- `Content-Disposition: inline; filename="<stem>.mp4"` is set on both the 200 and 206 responses. `inline` still plays in place (no forced download), and Mac/iPhone saves now get a `.mp4` name. ✔
+- Byte ranges, `Content-Type`, auth (the router stays behind `siteAuth`) and missing-file responses are unchanged. ✔
+- The test (`test/site-auth.test.mjs`) asserts the header for an authorized fixture. I ran `node --test test/*.test.mjs src/*.test.mjs` on the clean tree: **91/91 pass**. The CP13 working-tree failure is resolved. ✔
+- No paid calls, push or production changes. The $1 budget is unspent.
+
 ---
 
 ## Read this first
