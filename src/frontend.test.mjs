@@ -72,7 +72,8 @@ test('hash upload opens the complete check form with a History link', async () =
     const App = await component('./App.jsx')
     const html = renderToStaticMarkup(React.createElement(App))
     assert.match(html, /<h2 class="screen-h2">Check a Video<\/h2>/)
-    for (const control of ['requirements-text','upload-youtube-url','video-title','Run Check','href="#history"']) assert.ok(html.includes(control))
+    for (const control of ['requirements-text','upload-youtube-url','Run Check','href="#history"']) assert.ok(html.includes(control))
+    assert.doesNotMatch(html,/id="video-(title|description)"/)
   } finally { globalThis.window = original }
 })
 

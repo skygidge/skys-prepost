@@ -99,7 +99,7 @@ export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, 
       </div>
       {(inline || picked || hasLink) && <>
         {picked && <p className="form-foot">Keep this screen open while uploading</p>}
-        <VideoMeta meta={meta} setMeta={setMeta} />
+        {!inline && <VideoMeta meta={meta} setMeta={setMeta} />}
         {picked && uploading && <HudBtn kind="ghost" onClick={cancelUpload}>CANCEL UPLOAD</HudBtn>}
         {picked && ['error', 'cancelled'].includes(uploadState.status) && <HudBtn kind="ghost" onClick={() => handleFile(picked)}>RETRY UPLOAD</HudBtn>}
         <HudBtn disabled={!ready || !canRun} kind="primary" style={{ marginTop: 16 }} onClick={inline?onRun:() => go(SC.LOAD)}>{inline?'Run Check':'RUN SCAN'}</HudBtn>

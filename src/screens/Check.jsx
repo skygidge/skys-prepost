@@ -49,7 +49,7 @@ export default function Check({ onStart, openHistory, startCustom, ...source }) 
         setPresets(rows=>[...rows.filter(r=>r.id!==resolved.id),resolved])
         setSelected(resolved.id); setBrief(presetText(resolved));setTitle('')
       }
-      const input={campaignId:resolved.id,...(source.uploadId?{uploadId:source.uploadId}:{url:source.url.trim()}),...source.meta}
+      const input={campaignId:resolved.id,...(source.uploadId?{uploadId:source.uploadId}:{url:source.url.trim()})}
       const id=await createJob({...input,requestId:token(jobToken,JSON.stringify(input))})
       if(live.current) onStart(resolved,id)
     } catch(e) {if(live.current) setError(e.message || 'Could not start the check. Please retry.')}
@@ -70,7 +70,7 @@ export default function Check({ onStart, openHistory, startCustom, ...source }) 
         <input className="field-input" id="preset-title" value={title} onChange={e=>setTitle(e.target.value)} placeholder="Leave blank to generate a title." />
       </>}
       <label className="field-label" htmlFor="requirements-text">Requirements and questions</label>
-      <textarea className="field-input field-textarea" id="requirements-text" rows={7} disabled={!selected}
+      <textarea className="field-input field-textarea" id="requirements-text" rows={24} disabled={!selected}
         value={brief} onChange={e=>setBrief(e.target.value)}
         placeholder="Please enter your requirements. Summarize the project. Specifically state any questions you have about the video." />
       {edited && <p className="form-foot">Your changes will be saved as a copy. The original stays unchanged.</p>}

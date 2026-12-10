@@ -21,7 +21,9 @@ configured AI service and incur usage. The offline skill is a separate product.
 
 1. Open staging on desktop and sign in normally. No extra tap should be needed
    to see **Check a Video**. Confirm the requirements selector, editable text,
-   file input, YouTube field, video metadata, Run Check and small History link.
+   file input, YouTube field, Run Check and small History link. The requirements
+   editor is about three times its previous height. There are no video title or
+   description inputs on this form; the optional custom preset title is separate.
 2. Select A1. Read its sponsorship timing requirement: it must **start before
    3:00**, not last three minutes. Don't modify the preset in the shared vault.
 3. Prepare an embeddable unlisted clip with a title card first visible around
@@ -33,7 +35,7 @@ configured AI service and incur usage. The offline skill is a separate product.
    rerun the same clip. Expect an AI-titled copy, non-pass and evidence. Confirm
    the original is still selectable and its original report still says pass.
 5. On a real iPhone in Safari, use an unchanged preset and upload the local
-   clip. Type its video title during upload. Confirm the upload finishes, the
+   clip. Confirm no video title or description is requested, the upload finishes, the
    report uses the native player, and tapping the timestamp seeks to the card.
    Reusing the unchanged preset should not add another dropdown entry.
 6. Open History on desktop and phone. Reopen the YouTube report, tap two

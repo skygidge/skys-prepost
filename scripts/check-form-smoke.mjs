@@ -42,6 +42,15 @@ try {
   const text=page.locator('#requirements-text'), menu=page.locator('#requirements'), title=page.locator('#preset-title'), run=page.getByRole('button',{name:'Run Check'})
   await page.getByRole('heading',{name:'Check a Video'}).waitFor()
   await page.waitForFunction(()=>document.querySelector('#requirements-text')?.value==='Before 0:15?')
+  const heightRatio=await text.evaluate(el=>{
+    const original=el.cloneNode(false)
+    original.removeAttribute('id'); original.rows=7
+    el.after(original)
+    const ratio=el.offsetHeight/original.offsetHeight
+    original.remove()
+    return ratio
+  })
+  assert.ok(Math.abs(heightRatio-3)<0.05,'Requirements editor height ratio: '+heightRatio)
   await menu.selectOption('__custom__')
   assert.equal(await text.inputValue(),'');assert.equal(await title.inputValue(),'')
   await title.fill('  Custom test  ')
@@ -75,10 +84,10 @@ try {
   await page.goBack();await page.getByRole('heading',{name:'Check a Video'}).waitFor()
   await page.setViewportSize({width:390,height:844})
   await page.locator('input[type=file]').setInputFiles({name:'sample.mp4',mimeType:'video/mp4',buffer:Buffer.from('synthetic upload')})
-  await page.locator('#video-title').fill('Mobile layout test')
+  assert.equal(await page.locator('#video-title,#video-description').count(),0)
   await text.fill('Changed during upload?')
   await menu.selectOption('__custom__')
-  assert.equal(await page.locator('#video-title').inputValue(),'Mobile layout test')
+  assert.equal(await title.count(),1)
   assert.equal(await page.locator('.drop-main').textContent(),'sample.mp4')
   await text.fill('Is the clock visible?')
   assert.equal(await run.isDisabled(),true)
