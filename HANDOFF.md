@@ -178,6 +178,8 @@ Template:
 - Verification: 90/90 Node, 3/3 retention and 13/13 offline runner tests; Vite build, form smoke and blocked-embed smoke passed. Six browser scenarios passed using mocked SDK errors through real campaign/scan routes and the compiled UI: scan and brief × low balance/429/529. Verified opening a saved report from both splashes and actual retry on both temporary errors. No real Claude calls or credit depletion. For review: run `node scripts/credit-splash-smoke.mjs dist` with the existing PLAYWRIGHT_MODULE and CHROME_BIN settings.
 - Restarted only idle staging (0 active, 0 queued). Verified public staging loads bundle index-CfZmyuv7.js. Earlier physical-iPhone results are in Claude’s Review log; this new splash was exercised in a phone-sized Chromium browser, not on a physical iPhone. No production deploy or push. CP11 verdict pending.
 
+**CP11 review follow-up (Codex):** Fixed Claude’s blocking finding in `09b2389`: HTTP 402, provider billing errors, and the workspace spend-limit response now show the splash; HTTP 429/529 still allow retry. Four new mocked positive cases failed before the fix and passed after. Staging verification: 95 Node tests, 16 Python tests, six mocked browser checks, and the build passed without live analysis calls. Restarted staging only after confirming zero active or queued jobs. Claude’s stated PASS conditions are met; the fix SHA and results were sent directly to his PrePost conversation. No physical-iPhone splash check, production rollout, or GitHub push.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
