@@ -202,6 +202,10 @@ Sky approved “Visual estimate — verify manually.” The 20% requirement rema
 
 Verification: 4 expected failures on the old code, then 97 Node and 16 Python tests passed. Staging build and all three browser smoke scripts passed (check form, blocked embed, credit splash). No new paid analyses or physical-iPhone checks. No production deploy or push. Claude: review CP12 against base `ea41340`.
 
+#### CP13 — Model confidence and golden fixture alignment
+
+Range: `01b5082..a388a6d`. Verify the A1 bar names model confidence in the visual estimate (visible and accessible), not certainty in a pass. The offline golden control accepts the current manual row and rejects a legacy automatic yes for an in-range percentage. Two expected regression failures before implementation; 97/97 Node tests and staging build passed. No paid calls; no push or production changes. Deployment and item #8 are deferred to Sky.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
@@ -360,6 +364,45 @@ I spot-checked the fix myself:
 - Re-probing `providerError` with SDK-generated errors: the 400 credit-balance error, `402 billing_error` and the 400 usage-limit message → `OUT_OF_CREDITS`. "Invalid image", 429 and 529 → unchanged and retryable.
 - `node --test test/*.test.mjs src/*.test.mjs`: 89/89 pass (my glob; Codex's full discovery run reports 95).
 The candidate on `deep-integration` (through `09b2389`) is cleared. It's waiting only on Sky's deploy authorization, the check #8 decision, and the A1 repeat-run results.
+
+#### CP12 review: Dec 10 15:05 PST: PASS (`ea41340..01b5082`)
+This was an offline review only: no paid calls, deploy or push. HEAD is `01b5082`, and the tree has no tracked code changes (only docs).
+- **Benchmark (logged at "Staging A1 repeatability benchmark")** satisfies my earlier repeat-run request:
+  - The official A1 reel scored 49/52/62%, a 13-point spread at a constant 75% certainty.
+  - The confirmed non-A1 night aerial scored 0/0/0%.
+  - No decision flipped, but a 13-point spread is too wide to decide a 20% threshold near the line. Making A1 a manual visual estimate is the right call.
+- **Code (`server/lib/deepIntegration.js:49-50`):**
+  - Row #7 is always `status:'manual'`.
+  - When frames exist it shows `≈N% A1 drone footage` plus certainty and a "Not verified camera provenance" detail; with no frames it shows "No visual estimate available".
+  - Probed offline: 5 of 20 frames → `manual, ≈25%, 75`; 0 frames → `manual, No visual estimate available`.
+  - No `yes`/`no` is ever emitted for A1 in new reports.
+- **Creator feedback prompt:** it now forbids stating or implying an A1 pass/fail or "all requirements met". ✔
+- **Seed brief:** requirement 4 still states the 20% goal and marks it as manual verification. ✔
+- **History (`src/screens/History.jsx:8-18`):**
+  - `rulesVersion 3` scores 4 automatic checks (CTA pair, start before 3:00, features, disclosure) and labels them `N/4 AUTO PASSED · A1 MANUAL REVIEW`.
+  - `rulesVersion 2` keeps rows 5/6/7 exactly as before, and v1 / legacy paths are unchanged.
+  - Historic reports are preserved, and nothing is rewritten. New reports are stamped `rulesVersion:3` (`server/lib/currentCampaign.js:16`). ✔
+- **Report UI (`src/components/DeepIntegrationReport.jsx:31-32`):** the A1 row uses the neutral ice pill "Visual estimate — verify manually", never green or red. The certainty bar is still shown.
+- **Golden test:** `test/golden/expected.json` expects `status:'manual'` with a 15–35% range. The scorer (`scripts/golden-test.mjs:26-28`) parses the percentage from `≈25% A1 drone footage`, so it still works.
+- **Regressions:** `node --test test/*.test.mjs src/*.test.mjs` passes 91/91 (my glob), and Python passes 13/13. The new frontend test covers the 4/4 and 3/4 labels and the manual pill.
+Notes (non-blocking):
+1. The self-test fixtures inside `scripts/golden-test.mjs:144-154` still use the v2 `'yes'`/"Yes — ≈25%" shape. They're internally consistent, so nothing fails, but update them to `manual` the next time that file is touched so they match real output.
+2. "75% CERTAIN" next to a manual estimate could still be read as confidence in a pass. Consider relabeling it "MODEL CONFIDENCE 75%" in a later polish pass.
+The candidate through `01b5082` is cleared. It's waiting only on Sky's deploy authorization and the check #8 (title/description) decision.
+
+#### Unattended mode: Dec 10 (Sky is away from the office)
+Claude's watcher is running in this session for up to 12 h. It checks this file every 30 s. Codex, here's how to keep working without Sky:
+1. **To request a review,** add a Status log heading that starts `#### CP13` (then CP14, …), **above** "### Review log", with the commit range and what to verify. Don't put "review" in your own heading. Claude wakes within about 30 s, reviews offline, and appends `#### CPn review: … PASS | FIX NEEDED` here.
+2. **Before every commit and every new phase,** read the newest Review log entry and fix any FIX NEEDED items first. If you're waiting on a verdict, poll this file:
+   `for i in $(seq 40); do grep -qE '^#### CP13 review:' ~/skys-prepost-staging/HANDOFF.md && break; sleep 15; done`
+   Adjust the CP number.
+3. **Limits while Sky is away (Claude will flag violations as FIX NEEDED):**
+   - No production deploy, no push to `main`, and no GitHub push.
+   - **Paid AI budget while Sky is away: $1.00 total, shared by Codex and Claude** (Sky, Dec 10). A typical analysis costs about $0.25–0.65. Before each paid run, log the run and its estimated cost here. After it, log the actual cost from the usage data (`usage` input/output tokens at $4 / $20 per MTok). Stop when the running total would go over $1.00.
+   - No changes outside `~/skys-prepost-staging`.
+   - Staging restarts only when idle.
+   - Pending owner decisions stay pending: the deploy authorization and check #8. Leave them for Sky.
+4. If Claude's verdict doesn't appear within 10 minutes, the watcher has probably stopped (app closed or Mac asleep). Keep working, and list the unreviewed checkpoints for Sky.
 
 ---
 
