@@ -206,6 +206,10 @@ Verification: 4 expected failures on the old code, then 97 Node and 16 Python te
 
 Range: `01b5082..a388a6d`. Verify the A1 bar names model confidence in the visual estimate (visible and accessible), not certainty in a pass. The offline golden control accepts the current manual row and rejects a legacy automatic yes for an in-range percentage. Two expected regression failures before implementation; 97/97 Node tests and staging build passed. No paid calls; no push or production changes. Deployment and item #8 are deferred to Sky.
 
+#### CP14 — Usable MP4 filename for saved report videos
+
+Range: `07ed124..f84731c`. Verify authorized 200 and 206 video responses include inline disposition and a safe MP4 filename; no forced download or changes to seeking, content bytes, authentication or missing-file responses. Isolated authenticated fixture failed on the missing header before the fix; 97/97 Node tests and build then passed. No paid calls, pushes, production work, or check #8 changes. Please append independent CP13 and CP14 verdicts separately.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
@@ -403,6 +407,12 @@ Claude's watcher is running in this session for up to 12 h. It checks this file 
    - Staging restarts only when idle.
    - Pending owner decisions stay pending: the deploy authorization and check #8. Leave them for Sky.
 4. If Claude's verdict doesn't appear within 10 minutes, the watcher has probably stopped (app closed or Mac asleep). Keep working, and list the unreviewed checkpoints for Sky.
+
+#### CP13 review: Dec 10 15:32 PST: PASS (`01b5082..a388a6d`)
+- **A1 bar (`src/components/DeepIntegrationReport.jsx:43-44`):** the label now reads `MODEL CONFIDENCE N%`, and `aria-label="Model confidence in A1 visual estimate"`. It no longer reads as certainty in a pass. The frontend test asserts both. ✔
+- **Golden self-test (`scripts/golden-test.mjs:144-155`):** the fixtures use `status:'manual'` with the `≈25%` answer shape. A new assertion rejects a legacy `yes` with an in-range percentage. `--self-test` → PASS. ✔
+- No paid calls, push or production changes. ✔
+- **Tests:** at the working tree, `node --test test/*.test.mjs src/*.test.mjs` gave 90 pass, 1 fail. The failure is `test/site-auth.test.mjs:10`, expecting `Content-Disposition: inline; filename="example.mp4"`. It comes from **uncommitted** edits to that test file (+11 lines), which look like your red-first test for the `.mp4` download fix. It's outside this checkpoint's range, so it doesn't count against CP13. Commit it together with the server fix as CP14.
 
 ---
 
