@@ -3,6 +3,7 @@ import { Back, SecLabel, ScoreRing, TcButton, Pill, HudBtn } from '../components
 import DeepIntegrationReport from '../components/DeepIntegrationReport.jsx'
 import { NativeReportVideo, YouTubeReportVideo } from '../components/ReportVideo.jsx'
 import { getYouTubeId } from '../youtube.mjs'
+import { checklistSummary } from '../checklistSummary.mjs'
 
 function copyText(text) {
   return navigator.clipboard.writeText(text).catch(() => {})
@@ -25,9 +26,7 @@ export default function ResultsScreen({ go, SC, result }) {
   const a = result.analysis
   const sp = a.sponsorship_disclosure
   const items = a.checklist || []
-  const passed = items.filter(c => c.status === 'pass').length
-  const score = items.length ? Math.round((passed / items.length) * 100) : 0
-  const missing = items.filter(c => c.status !== 'pass')
+  const {score,missing,headline,questionLabel,legacy}=checklistSummary(result)
   const tone = a.tone
   const positives = a.bonus_positives || []
   const negatives = a.negative_mentions || []
@@ -63,7 +62,7 @@ export default function ResultsScreen({ go, SC, result }) {
         <Back onClick={() => go(SC.HOME)} label="New Check" />
         <span className="res-label">REPORT</span>
       </div>
-      <Pill kind={result.kind === 'deep-integration' ? 'ice' : score >= 80 ? 'ok' : 'no'}>{result.campaignName || 'ANALYSIS'}</Pill>
+      <Pill kind={result.kind === 'deep-integration' || score == null ? 'ice' : score >= 80 ? 'ok' : 'no'}>{result.campaignName || 'ANALYSIS'}</Pill>
 
       {youtubeId
         ? <YouTubeReportVideo key={`${result.id}:${youtubeId}`} ref={videoRef} videoId={youtubeId} />
@@ -96,14 +95,15 @@ export default function ResultsScreen({ go, SC, result }) {
       )}
 
       <div className="res-score-row">
-        <div className="res-ring-wrap">
+        {score != null && <div className="res-ring-wrap">
           <ScoreRing value={score} size={72} />
           <div className="res-ring-val">{score}<span className="res-ring-pct">%</span></div>
-        </div>
+        </div>}
         <div className="res-score-info">
-          <div className="res-score-main">{passed}/{items.length} Passed</div>
+          <div className="res-score-main">{headline}</div>
           <div className="res-score-sub">
-            {missing.length === 0 ? 'All points confirmed.' : `${missing.length} item${missing.length > 1 ? 's' : ''} need${missing.length === 1 ? 's' : ''} attention.`}
+            {legacy ? 'This report predates separate question and requirement grading. Run a new check for a score.' :
+              [score == null ? '' : missing.length ? `${missing.length} requirement(s) need attention.` : 'All scored requirements met.', questionLabel].filter(Boolean).join(' · ')}
           </div>
         </div>
       </div>
@@ -116,7 +116,9 @@ export default function ResultsScreen({ go, SC, result }) {
           <div key={item.id} className="res-check-item">
             <div className="res-check-point">{item.point}</div>
             <div className="res-check-badges">
-              <Pill kind={pass ? 'ok' : 'no'}>{pass ? '✓ PASS' : '✕ MISSING'}</Pill>
+              <Pill kind={legacy || item.status==='answered' ? 'ice' : pass ? 'ok' : 'no'}>
+                {legacy ? 'ARCHIVED EVIDENCE' : item.status==='answered' ? 'ANSWERED' : item.status==='unanswered' ? 'UNANSWERED' : pass ? '✓ PASS' : '✕ MISSING'}
+              </Pill>
               {tc != null && <TcButton tc={tc} onClick={seekTo} />}
               {item.confidence && <span className="res-conf">{item.confidence}%</span>}
               {item.required === false && <span className="res-optional">OPTIONAL</span>}
@@ -225,7 +227,8 @@ export default function ResultsScreen({ go, SC, result }) {
         <div className="res-share-wrap">
           <HudBtn kind="ghost" onClick={() => {
             const title = result.campaignName || 'PrePost Report'
-            const lines = [`PrePost Report: ${title}`, `Score: ${score}% (${passed}/${items.length} passed)`]
+            const lines = [`PrePost Report: ${title}`, score == null ? headline : `Score: ${score}% (${headline})`]
+            if (questionLabel) lines.push(questionLabel)
             if (missing.length > 0) lines.push(`Missing: ${missing.map(m => m.point).join(', ')}`)
             if (sp && !sp.found) lines.push('⚠ No sponsorship disclosure found')
             if (combined) lines.push('', '--- Feedback ---', combined)

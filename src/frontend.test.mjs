@@ -13,6 +13,28 @@ async function loadModule(path) {
 }
 async function component(path) { return (await loadModule(path)).default }
 
+test('custom questions never create a passing requirement or an ALL CLEAR in History', async () => {
+  const Results = await component('./screens/Results.jsx')
+  const { summarizeHistory } = await loadModule('./screens/History.jsx')
+  const report = {kind:'custom',analysis:{gradingVersion:2,checklist:[
+    {id:1,point:'Does it appear before 5s?',status:'answered',evidence:'No. At 10s.',timecode:10},
+    {id:2,point:'What is spoken?',status:'unanswered',evidence:'No audio.'}
+  ]}}
+  const render = () => renderToStaticMarkup(React.createElement(Results,{go(){},SC:{},result:report}))
+  assert.match(render(),/ANSWERED/); assert.match(render(),/UNANSWERED/)
+  assert.match(render(),/No\. At 10s\./); assert.doesNotMatch(render(),/Passed|ALL CLEAR|res-ring-pct/)
+  assert.equal(summarizeHistory(report).score,null); assert.match(summarizeHistory(report).label,/1\/2.*ANSWERED/)
+  report.analysis.checklist.push({id:3,point:'Title must appear before 5s',status:'missing'})
+  assert.match(render(),/0\/1 Passed/); assert.equal(summarizeHistory(report).score,0)
+  report.analysis.checklist[2].status='pass'
+  assert.match(render(),/1\/1 Passed/); assert.equal(summarizeHistory(report).score,100)
+  assert.doesNotMatch(summarizeHistory(report).label,/ALL CLEAR/)
+  delete report.analysis.gradingVersion
+  report.analysis.checklist=[{id:1,point:'Does it appear before 5s?',status:'pass',evidence:'No. At 10s.'}]
+  assert.equal(summarizeHistory(report).score,null); assert.doesNotMatch(render(),/✓ PASS|1\/1 Passed/)
+  assert.match(render(),/No\. At 10s\./)
+})
+
 test('Deep Integration renders eight answers, CTA quote, zero-second chips and certainty', async () => {
   const Report = await component('./components/DeepIntegrationReport.jsx')
   const answers = Array.from({ length: 8 }, (_, i) => ({ n: i + 1, question: `Question ${i + 1}`, answer: `Answer ${i + 1}`, status: 'info', timecodes: i === 0 ? [0, 200] : [], detail: 'Evidence' }))

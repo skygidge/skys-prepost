@@ -161,6 +161,10 @@ Template:
 - Sky verified desktop walkthrough step 1: check form, requirements and History present. Step 2: read the A1 timing text. Video title/description are optional and separate from the preset title; suggestion to collapse optional details is not yet an approved change. Full device, unlisted/blocked YouTube and live verdict tests still required. See docs/2026-12-10-website-acceptance.md. Do not merge or push without fresh Claude GO and owner deployment authorization.
 - Separate local runner pilot: skills/prepost-local/SKILL.md and OWNER.md. 13 offline fixture tests passed, including actual FFmpeg on synthetic clips. No models or binaries downloaded or installed. Real target-platform inference, offline isolation/accuracy and a trusted working kit remain acceptance gates; do not represent this as a turnkey model release.
 
+#### CP10 — December 10: custom question scoring (staging only)
+- Previously a supported “No” could display PASS and ALL CLEAR. Custom reports now persist answered/unanswered separately from pass/missing. Only requirements contribute to the percentage. Results, History and sharing use the same summary. Older custom reports retain their evidence and timecodes and are labeled not scored; no data migration.
+- Reproduced two failing automated regressions first. On staging: 84/84 Node, 3/3 retention, 13/13 offline runner tests, build and Chromium form smoke passed. Public staging: uploaded the same synthetic clip three times (first card at 00:10). Before 00:05 question: No, Answered; before 00:15 question: Yes, Answered; mandatory before 00:05: 0/1. Verified History and 00:10 native player seek. No new physical iPhone test, production restart or GitHub push. Claude review pending.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Back, SecLabel } from '../components/ui.jsx'
 import { getHistory } from '../api.js'
+import { checklistSummary } from '../checklistSummary.mjs'
 
 export function summarizeHistory(result) {
   if (result.kind === 'deep-integration') {
@@ -23,14 +24,8 @@ export function summarizeHistory(result) {
       label: issues ? `${issues} NEED ATTENTION` : verdicts.length ? 'NO FLAGGED ISSUES' : 'NO VERDICTS',
     }
   }
-  const checklist = result.analysis?.checklist || []
-  const passed = checklist.filter(c => c.status === 'pass').length
-  const issues = checklist.length - passed
-  return {
-    score: checklist.length ? Math.round(passed / checklist.length * 100) : 0,
-    issues,
-    label: issues ? `${issues} ISSUE${issues > 1 ? 'S' : ''}` : 'ALL CLEAR',
-  }
+  const {score, issues, historyLabel:label}=checklistSummary(result)
+  return {score,issues,label}
 }
 
 export default function HistoryScreen({ go, SC, setResult }) {

@@ -68,10 +68,20 @@ test('custom grading returns only saved checklist rows in order, with evidence a
       {id:1,status:'pass',evidence:'A clock at the opening',timecode:0},
       {id:4,status:'pass',evidence:'Unrequested',timecode:2}]},usage:{input_tokens:1}}
   })
-  assert.deepEqual(result.analysis,{checklist:[
+  assert.deepEqual(result.analysis,{gradingVersion:2,checklist:[
     {id:1,point:'clock',required:true,status:'pass',evidence:'A clock at the opening',timecode:0},
     {id:2,point:'bell',required:false,status:'missing',evidence:'No bell',timecode:null}
   ]})
+})
+
+test('supported informational answers retain their own verdict, without evidence they are unanswered', async () => {
+  const {analyzeCustom}=await import('../server/lib/customGrader.js')
+  const {analysis}=await analyzeCustom({campaign:{checklist:[{id:1},{id:2}]},frames:[],transcript:{segments:[]},duration:24},
+    async()=>({data:{checklist:[
+      {id:1,status:'answered',evidence:'No. First appears at 10s.',timecode:10},
+      {id:2,status:'answered',evidence:' ',timecode:0}]}}))
+  assert.deepEqual(analysis.checklist.map(r=>r.status),['answered','unanswered'])
+  assert.equal(analysis.gradingVersion,2)
 })
 
 test('same video evidence flips at the boundary only when the verbatim owner threshold changes', async () => {
