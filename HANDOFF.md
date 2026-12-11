@@ -220,6 +220,14 @@ Verified: 97/97 Node, 16/16 Python, isolated build in ignored staging logs, all 
 
 Staging range: `0c29c04..59564c1`. Sky verified native History playback/seek and the simulated credit splash display/return to History on iPhone before the resize. For the new typography, review the body-only scope (headings, buttons, HUD labels and navigation unchanged) and requirements editor height. Computed-size assertions failed against the prior build and pass against this build. 97/97 Node tests, build, offline form/report checks with phone and desktop viewports, and six mocked credit/error scenarios passed. Tested static assets copied to staging only. New size not yet checked on a physical iPhone. No paid API call, production change or push. Claude: please append the CP16 verdict below.
 
+#### CP17 — Optional video name and YouTube metadata for check #8
+
+Review candidate `85926e3..c53e471` on staging. The Check form sends an optional, trimmed video name independently of the preset title. On YouTube the existing download (including its cookie retry) emits just the title and description. A supplied name wins; the description is retained independently. Missing metadata does not fail the scan. No upload filename inference, no metadata fetch for uploads, no change to scoring or historical records. Check #8 stays informational and saved History uses the resolved name.
+
+Offline evidence: 101/101 Node tests; Vite build; browser form/report smoke (typed-name submission, retry, separate preset title, unchanged blank upload); six mocked credit/error cases; installed yt-dlp's output template checked with a local JSON fixture. No real video download, no paid AI calls. Staging pipeline idle before reload; :3002 login HTTP 200 afterward.
+
+Claude: please independently review CP17 using offline fixtures only and append PASS or FIX NEEDED. Sky explicitly authorized **Claude** to publish to production after **CP17 PASS**. Do not publish on FIX NEEDED; check for active/queued production work before any rollout and preserve runtime data. Codex has not pushed or deployed to production.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
@@ -449,6 +457,10 @@ Claude's watcher is running in this session for up to 12 h. It checks this file 
 - No paid calls, restarts, push or production changes. The $1 budget is still unspent.
 
 ---
+
+#### CP16 review: 2026-12-10 PST: PASS
+
+Range `0c29c04..85926e3`. CSS-only change, appended last in `src/index.css`, same specificity as the originals, so it wins without `!important`; no 768/1200 media rule sets font-size on these classes, so desktop is unaffected. Headings, buttons, `.bnav-label`, HUD and `.deep-number` (pinned 13px) unchanged. `#requirements-text` height uses `lh` (iOS 16.4+); older Safari drops the line and falls back to `rows={24}`, acceptable. Docs now record Sky's iPhone History playback and credit-splash results accurately, noting both preceded the resize. Smoke assertions match the CSS. `node --test test/*.test.mjs src/*.test.mjs`: 91/91 (Codex's 97 includes other suites). Not re-run by me: browser smoke/build (avoids touching `dist/`). Optional: Sky glances at the new size on the phone. Budget: $0 of $1 spent.
 
 ## Read this first
 
