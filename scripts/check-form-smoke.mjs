@@ -51,6 +51,11 @@ try {
   const text=page.locator('#requirements-text'), menu=page.locator('#requirements'), title=page.locator('#preset-title'), run=page.getByRole('button',{name:'Run Check'})
   await page.getByRole('heading',{name:'Check a Video'}).waitFor()
   await page.waitForFunction(()=>document.querySelector('#requirements-text')?.value==='Before 0:15?')
+  // Body copy grows by two typographic points; the surrounding controls do not.
+  const fontPx=locator=>locator.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))
+  assert.ok(Math.abs(await fontPx(text)-15.6667)<0.02, 'Requirements prose should grow by 2pt')
+  assert.equal(await fontPx(menu),16)
+  assert.equal(await fontPx(page.locator('.screen-h2')),28)
   const heightRatio=await text.evaluate(el=>{
     const original=el.cloneNode(false)
     original.removeAttribute('id'); original.rows=7
@@ -112,6 +117,9 @@ try {
     await row.click()
     const a1=page.getByRole('region',{name:'Answer 7',exact:true})
     await a1.getByText(version===3?'Visual estimate — verify manually':'NO',{exact:true}).waitFor()
+    assert.ok(Math.abs(await fontPx(a1.locator('.deep-question'))-15.6667)<0.02)
+    assert.equal(await fontPx(a1.locator('.deep-number')),13)
+    assert.ok(await a1.evaluate(el=>el.scrollWidth<=el.clientWidth))
     assert.equal(await a1.locator('.deep-answer-value').textContent(),savedReports.find(r=>r.rulesVersion===version).answers.at(-1).answer)
     const bar=a1.getByRole('progressbar',{name:'Model confidence in A1 visual estimate'})
     assert.equal(await bar.getAttribute('aria-valuenow'),'75')

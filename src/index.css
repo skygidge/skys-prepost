@@ -30,6 +30,7 @@
   --f-display:  'Chakra Petch', monospace;
   --f-mono:     'DM Mono', monospace;
   --f-body:     'Syne', sans-serif;
+  --body-copy-increase: 2pt;
 }
 
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -2115,3 +2116,22 @@ button {
 .credit-panel { position: relative; max-width: 34rem; padding: clamp(24px, 5vw, 48px); border: 1px solid var(--border-bright); }
 .credit-panel h1 { font: 700 clamp(2rem, 7vw, 4rem)/1.03 var(--f-display); margin: .55em 0; }
 .credit-panel p { margin: 0 0 1.8em; line-height: 1.5; }
+
+/* Increase reading text only. Do not scale the root, controls, or HUD labels. */
+.form-foot { font-size: calc(9px + var(--body-copy-increase)); }
+.screen-sub, .source-desc { font-size: calc(10px + var(--body-copy-increase)); }
+.flow-desc, .camp-preview-empty, .error-box, .link-error, .admin-empty {
+  font-size: calc(11px + var(--body-copy-increase));
+}
+.field-textarea, .camp-desc, .camp-preview-desc, .camp-preview-point, .deep-question,
+.deep-detail, .load-note, .about-built, .bug-sent, .res-score-sub, .res-evidence,
+.res-tone-hl { font-size: calc(13px + var(--body-copy-increase)); }
+.deep-number { font-size: 13px; } /* The question number is a label, not prose. */
+/* Three seven-line editors, including their 14px padding and 1px borders. */
+#requirements-text { height: calc(21lh + 90px); }
+.deep-quote, .load-error-msg, .res-disc-detail, .res-disc-msg, .res-fb-msg,
+.res-tone-sum, .res-pos-text, .res-neg-text, .res-combined-msg {
+  font-size: calc(14px + var(--body-copy-increase));
+}
+.home-bio, .res-check-point { font-size: calc(15px + var(--body-copy-increase)); }
+.credit-panel p, .check-screen p[role="status"] { font-size: calc(1rem + var(--body-copy-increase)); }

@@ -41,8 +41,9 @@ configured AI service and incur usage. The offline skill is a separate product.
    Photos and opened the report; tapping the CTA at 0:06 sought to the on-screen
    CTA. Server-side inspection confirmed the unchanged preset was reused.
    These observations were not repeated on subsequent staging builds.
-6. Open History on desktop. **The iPhone Safari portion is SKIPPED / NOT TESTED**
-   under the same waiver. Reopen the YouTube report, tap two
+6. **iPhone Safari History playback: PASS (Sky, Dec 10).** Sky reopened the saved
+   uploaded-video report and confirmed tapping its 0:06 CTA worked. This was the
+   native player, not the YouTube embed. For desktop, reopen the YouTube report, tap two
    distinct timestamps on a multi-finding report, and verify both moments.
    If Safari blocks automatic playback, the time should still be correct when
    you press Play. For an embed-disabled test expect a timestamped YouTube link.
@@ -62,5 +63,7 @@ synthetic fixtures and blocks external requests. Never point it at a real API.
 The form smoke also reopens two synthetic Deep Integration reports from History
 in a phone-sized Chromium window. The newer report separates the four automatic
 checks from the A1 estimate; the historical report retains its five-rule score.
-This is not a physical-device result. History playback and the credit splash
-remain unverified on physical iPhone Safari; do not ask Sky to repeat waived checks.
+This browser smoke is not a physical-device result. Sky separately verified
+native History playback on iPhone as noted above. On Dec 10 Sky confirmed that
+the simulated out-of-credits screen displays on the iPhone and that its Back to
+History button returns to History. Both device checks preceded the body-text resize.
