@@ -462,6 +462,12 @@ Claude's watcher is running in this session for up to 12 h. It checks this file 
 
 Range `0c29c04..85926e3`. CSS-only change, appended last in `src/index.css`, same specificity as the originals, so it wins without `!important`; no 768/1200 media rule sets font-size on these classes, so desktop is unaffected. Headings, buttons, `.bnav-label`, HUD and `.deep-number` (pinned 13px) unchanged. `#requirements-text` height uses `lh` (iOS 16.4+); older Safari drops the line and falls back to `rows={24}`, acceptable. Docs now record Sky's iPhone History playback and credit-splash results accurately, noting both preceded the resize. Smoke assertions match the CSS. `node --test test/*.test.mjs src/*.test.mjs`: 91/91 (Codex's 97 includes other suites). Not re-run by me: browser smoke/build (avoids touching `dist/`). Optional: Sky glances at the new size on the phone. Budget: $0 of $1 spent.
 
+#### CP17 review: 2026-12-10 17:35 PST: PASS (`85926e3..3e74335`)
+
+Name field: trimmed, `maxLength=300`, sent only when non-blank, and part of the idempotency key. YouTube: the existing download now adds `--print after_move:%(.{title,description})j` (implies `--quiet`, so stdout is only the JSON; 10 MB buffer). I verified the template against the installed yt-dlp on the real A1 video (simulate only, no download). Typed name wins; description fills independently; bad/missing JSON falls back softly; non-YouTube sources ignore meta; uploads unchanged. React renders the text, so no injection risk. Tests: 95/95 (`node --test test/*.test.mjs src/*.test.mjs`). Staging serves the CP17 bundle.
+
+Publishing per Sky's instruction ("You can check for bugs, if none are found please publish"). Pre-flight: origin/main is an ancestor (fast-forward); prod idle (no connections, no yt-dlp/ffmpeg/whisper); env names present; Whisper model present at prod `models/`. Prod had stale uncommitted doc edits (AGENTS/CLAUDE/HANDOFF/README, untracked PROJECT_INTRO.md, docs/archive) that would block the webhook pull; backed up to `~/skys-prepost-prod-doc-backup-20261210/` and reset before the push. Budget: $0 of $1.
+
 ## Read this first
 
 **PrePost needs one computer running all the time as its server.** Phones and laptops do not
