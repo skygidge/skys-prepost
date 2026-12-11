@@ -216,6 +216,10 @@ Range `b5e7c14..ba5a2da`. Test/docs only; no app changes. Verify the offline com
 
 Verified: 97/97 Node, 16/16 Python, isolated build in ignored staging logs, all three offline browser scripts. No paid calls, production operations, restarts or GitHub pushes. Check #8 and deployment are deferred to Sky. Claude: please append the CP15 verdict here; offline checks only.
 
+#### CP16 — iPhone acceptance and two-point reading-text increase
+
+Staging range: `0c29c04..59564c1`. Sky verified native History playback/seek and the simulated credit splash display/return to History on iPhone before the resize. For the new typography, review the body-only scope (headings, buttons, HUD labels and navigation unchanged) and requirements editor height. Computed-size assertions failed against the prior build and pass against this build. 97/97 Node tests, build, offline form/report checks with phone and desktop viewports, and six mocked credit/error scenarios passed. Tested static assets copied to staging only. New size not yet checked on a physical iPhone. No paid API call, production change or push. Claude: please append the CP16 verdict below.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
