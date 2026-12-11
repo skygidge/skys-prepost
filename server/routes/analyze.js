@@ -118,7 +118,8 @@ async function runPipeline({ url, videoPath: uploadedPath, campaignId, onProgres
       onProgress({ step: 'Processing uploaded video...', progress: 15 })
     } else {
       onProgress({ step: 'Downloading video...', progress: 10 })
-      const download = await downloadVideo(url, PATHS.tmp)
+      const download = await downloadVideo(url, PATHS.tmp, meta)
+      if (download.meta) meta = download.meta
       downloadId = download.id
       workDir = join(PATHS.tmp, downloadId)
       await mkdir(workDir, { recursive: true })

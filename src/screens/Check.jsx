@@ -9,6 +9,7 @@ export default function Check({ onStart, openHistory, outOfCredits, startCustom,
   const [selected,setSelected]=useState('')
   const [brief,setBrief]=useState('')
   const [title,setTitle]=useState('')
+  const [videoName,setVideoName]=useState('')
   const [error,setError]=useState('')
   const [loadError,setLoadError]=useState('')
   const [loadAttempt,reload]=useState(0)
@@ -50,6 +51,7 @@ export default function Check({ onStart, openHistory, outOfCredits, startCustom,
         setSelected(resolved.id); setBrief(presetText(resolved));setTitle('')
       }
       const input={campaignId:resolved.id,...(source.uploadId?{uploadId:source.uploadId}:{url:source.url.trim()})}
+      if(videoName.trim()) input.title=videoName.trim()
       const id=await createJob({...input,requestId:token(jobToken,JSON.stringify(input))})
       if(live.current) onStart(resolved,id)
     } catch(e) {
@@ -78,7 +80,11 @@ export default function Check({ onStart, openHistory, outOfCredits, startCustom,
         value={brief} onChange={e=>setBrief(e.target.value)}
         placeholder="Please enter your requirements. Summarize the project. Specifically state any questions you have about the video." />
       {edited && <p className="form-foot">Your changes will be saved as a copy. The original stays unchanged.</p>}
-      <CameraRoll {...source} inline onRun={run} canRun={!!selected && !!brief.trim() && !busy} />
+      <CameraRoll {...source} inline onRun={run} canRun={!!selected && !!brief.trim() && !busy}>
+        <label className="field-label" htmlFor="video-name">Name video (optional)</label>
+        <input className="field-input" id="video-name" maxLength={300}
+          value={videoName} onChange={e=>setVideoName(e.target.value)} />
+      </CameraRoll>
     </fieldset>
     {busy && <p role="status">Preparing your check…</p>}
     {error && <div className="error-box" role="alert">{error}</div>}

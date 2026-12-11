@@ -22,8 +22,10 @@ configured AI service and incur usage. The offline skill is a separate product.
 1. Open staging on desktop and sign in normally. No extra tap should be needed
    to see **Check a Video**. Confirm the requirements selector, editable text,
    file input, YouTube field, Run Check and small History link. The requirements
-   editor is about three times its previous height. There are no video title or
-   description inputs on this form; the optional custom preset title is separate.
+   editor is about three times its previous height. “Name video (optional)” names
+   this submission, not the preset. There is no description input. A blank YouTube
+   name uses the YouTube title; check #8 also shows the YouTube description if
+   available. A typed name wins. An unnamed upload has no metadata fallback.
 2. Select A1. Read its sponsorship timing requirement: it must **start before
    3:00**, not last three minutes. Don't modify the preset in the shared vault.
 3. Prepare an embeddable unlisted clip with a title card first visible around

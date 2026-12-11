@@ -67,7 +67,7 @@ async function safeFetch(url, maxRedirects = 5) {
   throw new Error('Too many redirects')
 }
 
-async function downloadYouTube(url, destDir) {
+export async function downloadYouTube(url, destDir, meta = {}, run = exec) {
   const id = randomUUID()
   const outPath = join(destDir, `${id}.mp4`)
   const baseArgs = [
@@ -75,22 +75,31 @@ async function downloadYouTube(url, destDir) {
     '--merge-output-format', 'mp4',
     '-o', outPath,
     '--no-playlist',
+    '--no-simulate', '--print', 'after_move:%(.{title,description})j',
     '--max-filesize', '3g',
     url,
   ]
 
+  let output
   try {
-    await exec('yt-dlp', baseArgs)
+    output = await run('yt-dlp', baseArgs)
   } catch (firstErr) {
     try {
-      await exec('yt-dlp', ['--cookies-from-browser', 'chrome', ...baseArgs])
+      output = await run('yt-dlp', ['--cookies-from-browser', 'chrome', ...baseArgs])
     } catch {
       throw new Error(`YouTube download failed: ${firstErr.message}`)
     }
   }
 
   await stat(outPath)
-  return { id, path: outPath }
+  // Metadata is optional. A successful video download must survive missing fields.
+  let info
+  try { info = JSON.parse(output.stdout) } catch { /* retain supplied values */ }
+  const clean = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : ''
+  return { id, path: outPath, meta: {
+    title: clean(meta.title, 300) || clean(info?.title, 300),
+    description: clean(meta.description, 5000) || clean(info?.description, 5000),
+  } }
 }
 
 async function downloadDrive(url, destDir) {
@@ -160,7 +169,7 @@ const downloaders = {
   raw: downloadFetch,
 }
 
-export async function downloadVideo(url, destDir) {
+export async function downloadVideo(url, destDir, meta = {}) {
   if (activeDownloads >= MAX_CONCURRENT) {
     throw new Error('Too many downloads in progress — try again shortly')
   }
@@ -169,7 +178,7 @@ export async function downloadVideo(url, destDir) {
   activeDownloads++
   try {
     const downloader = downloaders[source]
-    const result = await downloader(url, destDir)
+    const result = await downloader(url, destDir, meta)
     return { ...result, source }
   } finally {
     activeDownloads--

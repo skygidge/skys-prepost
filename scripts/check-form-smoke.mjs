@@ -69,6 +69,8 @@ try {
   assert.equal(await text.inputValue(),'');assert.equal(await title.inputValue(),'')
   await title.fill('  Custom test  ')
   await page.locator('#upload-youtube-url').fill('https://youtu.be/abcdefghijk')
+  const videoName=page.getByLabel('Name video (optional)',{exact:true})
+  await videoName.fill('  Launch cut  ')
   assert.equal(await run.isDisabled(),true)
   const multiline='Does the card appear before 0:05?\nPlease cite the first frame.'
   await text.fill(multiline)
@@ -80,6 +82,7 @@ try {
   await run.click();await page.waitForFunction(()=>!document.querySelector('fieldset').disabled)
   assert.equal(saves,1);assert.equal(attempts.length,2)
   assert.deepEqual(attempts[0],attempts[1])
+  assert.equal(attempts[0].title,'Launch cut')
   await menu.selectOption('original')
   await text.fill('Before 0:25?')
   await title.waitFor()
@@ -109,6 +112,7 @@ try {
   await page.getByText(/UPLOAD COMPLETE/).first().waitFor()
   await run.click();await page.getByText('Test report',{exact:true}).first().waitFor()
   assert.ok(attempts.at(-1).uploadId);assert.equal(attempts.at(-1).url,undefined)
+  assert.equal(attempts.at(-1).title,undefined)
   for(const version of [3,2]){
     await page.goto(base+'/#history')
     const row=page.locator('.hist-row').filter({hasText:'A1 fixture v'+version})

@@ -10,7 +10,7 @@ export function isYouTubeUrl(value) {
   return !!getYouTubeId(value)
 }
 
-export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, setUploadId, uploadState, setUploadState, meta, setMeta, uploadMode, url = '', setUrl, inline=false, onRun, canRun=true }) {
+export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, setUploadId, uploadState, setUploadState, meta, setMeta, uploadMode, url = '', setUrl, inline=false, onRun, canRun=true, children }) {
   const fileRef = useRef(null)
   const controller = useRef(null)
   const [dragging, setDragging] = useState(false)
@@ -98,6 +98,7 @@ export default function CameraRollScreen({ go, SC, picked, setPicked, uploadId, 
         <p className="form-foot">Use a video file or a YouTube link. Choosing one replaces the other.</p>
       </div>
       {(inline || picked || hasLink) && <>
+        {children}
         {picked && <p className="form-foot">Keep this screen open while uploading</p>}
         {!inline && <VideoMeta meta={meta} setMeta={setMeta} />}
         {picked && uploading && <HudBtn kind="ghost" onClick={cancelUpload}>CANCEL UPLOAD</HudBtn>}
