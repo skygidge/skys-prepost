@@ -1,7 +1,6 @@
 # Check your first video
 
-This guide describes [staging](https://dev.skysprepost.app/). Use the production
-link Sky shares after release. Get sign-in details from Sky privately.
+Open [Sky’s PrePost](https://skysprepost.app/). Get sign-in details from Sky privately.
 
 1. Sign in. Under **Check a Video**, choose a saved set of requirements or
    **Add / Custom**. For a custom check, write what you need verified. The
@@ -16,6 +15,6 @@ link Sky shares after release. Get sign-in details from Sky privately.
    A1 percentage is a **visual estimate for manual verification** against the
    20% requirement. Model confidence is not the share of footage or a pass.
    Older reports keep the score originally recorded.
-5. Use **History** to reopen a report. On staging, local video copies are
-   removed after five days; reports and YouTube timestamps remain. If credits
+5. Use **History** to reopen a report. If the local video copy expires,
+   the report and YouTube timestamps remain. If credits
    run out, choose **Back to History** and let Sky know.

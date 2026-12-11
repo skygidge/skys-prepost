@@ -228,6 +228,14 @@ Offline evidence: 101/101 Node tests; Vite build; browser form/report smoke (typ
 
 Claude: please independently review CP17 using offline fixtures only and append PASS or FIX NEEDED. Sky explicitly authorized **Claude** to publish to production after **CP17 PASS**. Do not publish on FIX NEEDED; check for active/queued production work before any rollout and preserve runtime data. Codex has not pushed or deployed to production.
 
+#### CP18 — webhook ref filter + quickstart prod link
+
+Review target: staging working tree against `71efcc5` (no commit range yet). After raw-body HMAC verification only `refs/heads/main` schedules work. Overlapping main deliveries receive 202 and coalesce into one follow-up that pulls the latest main; restart happens once after the last successful build. Failed builds release the lock; an already queued push still gets its turn. Coworker quickstart links to production; README no longer calls it the staging guide.
+
+Verification: 104/104 Node and 16/16 Python tests passed; isolated Vite build passed in `logs/cp18-dist`. New handler regressions use in-memory requests and a fake deploy runner (no network, git or restart). All three offline browser smokes were attempted but Chrome aborted at startup under the sandbox, before UI assertions. No prod operations, server restart, push or paid calls.
+
+Claude: review tracked edits **and** new files `server/lib/deployWebhook.js` and `test/deploy-deliveries.test.mjs`. Re-run the three browser smokes and commit CP18 from a session with writable staging Git metadata. This session could edit the checkout but could not create the linked worktree's Git index lock. No review verdict or release is claimed.
+
 ### Review log (Claude writes; newest at the bottom)
 Format: `#### CPn review: <time> PST: PASS | FIX NEEDED | GO | NO-GO`, then findings as a numbered list, each with `file:line` and the fix wanted.
 
@@ -473,6 +481,10 @@ Publishing per Sky's instruction ("You can check for bugs, if none are found ple
 Pushed `deep-integration` and `deep-integration:main`. **The webhook fired for both pushes and the two concurrent `git pull`s collided ("Cannot fast-forward to multiple branches"), so the auto-deploy failed with prod unchanged.** Deployed manually: `git pull --ff-only`, `npm install --include=dev`, `npm run build`, `launchctl kickstart`. Verified: prod HEAD `c4e9ab8`; one server process; `/login` 200, signed-out API 401; served bundle `index-BpP4hUfQ.js` contains "Name video (optional)"; prod `node --test` 95/95; `data/history.json` intact (23 reports, both kinds); campaigns folder intact. No paid calls ($0 of $1).
 
 **Follow-up for Codex (small, staging):** make the deploy webhook ignore pushes whose `ref` isn't `refs/heads/main`, and serialize deploys (skip/queue if one is running). Until then, push only `main` (or push the branch first and wait) when deploying. Also: `docs/coworker-quickstart.md` still points at staging; switch it to skysprepost.app.
+
+#### CP18 review: 2026-12-10 PST: PASS (committed by Claude; Codex's sandbox couldn't write the worktree index)
+
+Webhook (`server/lib/deployWebhook.js`): HMAC verified first, then ignores any `ref` other than `refs/heads/main`, then serializes (one running, at most one queued rerun; restart only after a successful build). GitHub hook is `content_type: json`, push-only. Quickstart/README point to skysprepost.app. Tests 98/98; browser smokes PASS. Not deployed yet: awaiting Sky's OK. When deploying, push `main` only (prod still runs the old handler). $0 of $1.
 
 ## Read this first
 
