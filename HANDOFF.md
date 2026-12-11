@@ -468,6 +468,12 @@ Name field: trimmed, `maxLength=300`, sent only when non-blank, and part of the 
 
 Publishing per Sky's instruction ("You can check for bugs, if none are found please publish"). Pre-flight: origin/main is an ancestor (fast-forward); prod idle (no connections, no yt-dlp/ffmpeg/whisper); env names present; Whisper model present at prod `models/`. Prod had stale uncommitted doc edits (AGENTS/CLAUDE/HANDOFF/README, untracked PROJECT_INTRO.md, docs/archive) that would block the webhook pull; backed up to `~/skys-prepost-prod-doc-backup-20261210/` and reset before the push. Budget: $0 of $1.
 
+#### Production publish: 2026-12-10 17:45 PST: LIVE at `c4e9ab8`
+
+Pushed `deep-integration` and `deep-integration:main`. **The webhook fired for both pushes and the two concurrent `git pull`s collided ("Cannot fast-forward to multiple branches"), so the auto-deploy failed with prod unchanged.** Deployed manually: `git pull --ff-only`, `npm install --include=dev`, `npm run build`, `launchctl kickstart`. Verified: prod HEAD `c4e9ab8`; one server process; `/login` 200, signed-out API 401; served bundle `index-BpP4hUfQ.js` contains "Name video (optional)"; prod `node --test` 95/95; `data/history.json` intact (23 reports, both kinds); campaigns folder intact. No paid calls ($0 of $1).
+
+**Follow-up for Codex (small, staging):** make the deploy webhook ignore pushes whose `ref` isn't `refs/heads/main`, and serialize deploys (skip/queue if one is running). Until then, push only `main` (or push the branch first and wait) when deploying. Also: `docs/coworker-quickstart.md` still points at staging; switch it to skysprepost.app.
+
 ## Read this first
 
 **PrePost needs one computer running all the time as its server.** Phones and laptops do not
